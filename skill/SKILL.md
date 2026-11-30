@@ -7,7 +7,7 @@ description: Visualize the project you are working in with the shared viz kit (~
 
 1. Run `viz guide` (`~/AI-management/viz/bin/viz guide` when `viz` is not on the `PATH`), and read every file it
    lists, whole, in order.
-2. Follow the order of work in `~/AI-management/viz/docs/KICKOFF.md`, in the project's own repository. `viz doctor`
+2. Follow the order of work in `~/AI-management/viz/docs/KICKOFF.md`, in the project's folder, as its viz session. `viz doctor`
    checks the machine first.
 3. You write the project's content. The user decides only what the brief asks, in plain words, in your session.
 4. Work in your own project only: never write another project's `viz/` folder, and never the kit itself.

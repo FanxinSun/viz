@@ -786,7 +786,7 @@ def cmd_brief_draft(args) -> int:
 
     project, products, watch = _load(args)
     path = brief.draft(project, products, watch)
-    print(f"wrote {project.rel(path)}: every TODO is for the project's own session to replace (viz brief check lists them)")
+    print(f"wrote {project.rel(path)}: every TODO is for the project's viz session to replace (viz brief check lists them)")
     return 0
 
 

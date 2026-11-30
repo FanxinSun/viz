@@ -1,6 +1,6 @@
 # viz/primer.yaml of the synthetic project: the SAMPLE primer of step 6-0-4 (viz primer build -> viz/out/primer.pdf).
 # The words are the tool author's, for a toy project. No real project is in it, and its one reference is a toy PDF made for the example
-# (docs/toy-reference.pdf, written by make_toy_reference.py). A real project's own session writes its primer in its own words.
+# (docs/toy-reference.pdf, written by make_toy_reference.py). A real project's viz session writes its primer in its own words.
 date: "2026-11-24"
 title: "The synthetic project in four pictures: what it is about, its target, its purpose, its goal"
 subtitle: >-

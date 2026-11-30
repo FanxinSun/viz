@@ -1,6 +1,6 @@
 # viz/brief.yaml of the synthetic project: the SAMPLE brief of step 6-0-5 (viz brief build -> viz/out/brief.pdf), the one document that replaces the sample primer and the
 # sample decisions page of step 6-0-4. The words are the tool author's, for a toy project; every number is printed in the toy reference note (docs/toy-reference.pdf, written
-# by make_toy_reference.py, with its tables in docs/hepdata/). No real project and no real decision is in it. A real project's own session writes its brief in its own words.
+# by make_toy_reference.py, with its tables in docs/hepdata/). No real project and no real decision is in it. A real project's viz session writes its brief in its own words.
 date: "2026-11-26"
 title: "The synthetic project: what it is, and what you decide"
 subtitle: >-

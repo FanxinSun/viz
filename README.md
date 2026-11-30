@@ -11,9 +11,9 @@ Your user asked you to visualize a project, or to adopt viz in it:
 1. Run `viz guide` (`~/AI-management/viz/bin/viz guide` when `viz` is not on the `PATH`). It lists the instruction
    files, in order.
 2. Read every file it lists, whole.
-3. Follow the order of work in `docs/KICKOFF.md`, in the project's own repository.
+3. Follow the order of work in `docs/KICKOFF.md`, in the project's folder, as its viz session.
 
-You work as the project's viz session: apart from the project's own sessions and plan, in `viz/` only (`docs/ADOPTING.md`, the standing rules).
+You work as the project's viz session: apart from the project's other sessions and plan, in `viz/` only (`docs/ADOPTING.md`, the standing rules).
 
 You write the project's content, because you know the project. The user decides only what the brief asks, in plain
 words, in your session. The tool checks what the instructions require: when a check refuses, fix what it names.
@@ -37,7 +37,7 @@ Tags such as `(C37)`, `D13` or `step 5-3` in comments and test names point to th
 
 ## What a project gets
 
-- **A `viz/` folder of its own,** in its own repository: its data products, the quantities it follows with their
+- **A `viz/` folder of its own,** a git repository of its own: its data products, the quantities it follows with their
   expectations, its iterations, and its ledgers of steps, questions and blockers.
 - **A brief** (`viz brief build`): one PDF that says what the project is, shows its target, purpose and goal in
   pictures, shows the key quantities, and puts the decisions to the user in plain words.

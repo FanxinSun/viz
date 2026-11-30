@@ -259,7 +259,7 @@ class GuideTests(MachineCase):
             f"1. {kit / 'docs' / 'KICKOFF.md'}  -  the order of work: eleven steps, one page",
             f"2. {kit / 'docs' / 'ADOPTING.md'}  -  one item per step: how each is done, with the standing rules",
             f"3. {kit / 'docs' / 'HOWTO-agents.md'}  -  the manual for after the adoption",
-            "Read every file above, whole, in this order. Then follow the order of work in the first one, in your project's own repository.", ""])
+            "Read every file above, whole, in this order. Then follow the order of work in the first one, in your project's folder, as its viz session.", ""])
         code, out, err = call_main("guide", "--paths")
         self.assertEqual((code, out), (0, "".join(f"{kit / 'docs' / n}\n" for n in ("KICKOFF.md", "ADOPTING.md", "HOWTO-agents.md"))))
         for path in out.split():
@@ -479,7 +479,7 @@ class WordingTests(TempCase):
                                          "Read the three files that `viz guide` lists, whole, before the first command."), first)
         self.assertIn("`~/AI-management/viz/docs/ADOPTING.md` with the same number says how it is done", first)
         words = flat(text.split("## The words to give the session")[1].split("These words")[0]).replace("> ", "")
-        self.assertEqual(words, "Read the files that `~/AI-management/viz/bin/viz guide` lists and adopt viz in this project, in the order of `KICKOFF.md`, in this project's own repository. "
+        self.assertEqual(words, "Read the files that `~/AI-management/viz/bin/viz guide` lists and adopt viz in this project, in the order of `KICKOFF.md`, as this project's viz session: work only in `viz/`, which is its own git repository. "
                                 "Write the brief yourself, from this project's own references and documents. Ask me only the decisions, in plain words, in this session. "
                                 "Commit and push as this project's own rules say.")
         self.assertIn("1. **Set up** (item 1): `viz doctor`; when `viz` is not found, `~/AI-management/viz/install-viz.sh` first.\n", text)
@@ -577,7 +577,7 @@ class CompatibilityTests(TempCase):
 
     def test_the_synthetic_brief_is_not_edited_R9(self):
         data = (REPO / "examples" / "synthetic" / "viz" / "brief.yaml").read_bytes()
-        self.assertEqual(hashlib.sha256(data).hexdigest(), "c0e7ddb9f180c976f5a475e051c74e6dd7d54a550749a4ff2edc552976079940")  # step 6-6-3 R5.3: as at step 6-6-0, without the glossary entry of the plan keeper
+        self.assertEqual(hashlib.sha256(data).hexdigest(), "a5b41c7586e4bfac13df66e5c91c45424d39b97e50733a9adbffa954effbe986")  # step 6-6-3 R5.3, and the comment worded for the viz session (wording step)
 
     def test_the_repository_holds_no_registry_and_the_new_commands_exist_R3_R9(self):
         self.assertFalse((REPO / "projects.yaml").exists())

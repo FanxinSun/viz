@@ -149,7 +149,7 @@ Before the brief, viz builds the project's data as found, so that the brief's ke
 
 ## 7. The brief
 
-One document, the project's own session writes it, because it knows the project: what the project is about, its target, its purpose, its goal, and then the decisions
+One document, the project's viz session writes it, because it knows the project: what the project is about, its target, its purpose, its goal, and then the decisions
 that only the user can take. The user sees pictures first.
 - **What it is.** One PDF, `viz/out/brief.pdf`, with no page limit. The tool fixes its order: the abstract; the four parts, **about** (what the project is),
   **target** (what it aims at, listed as `observables`, each shown in a figure, up to sixteen figures), **purpose** (the question, and what each answer would mean) and **goal** (what
@@ -189,7 +189,7 @@ that only the user can take. The user sees pictures first.
 - **Where the formats are.** The worked example is `~/AI-management/viz/examples/synthetic/viz/brief.yaml`; the format is defined in the docstring of `~/AI-management/viz/vizkit/brief.py`; `viz brief --help` lists the commands; the sample PDF, for a toy
   project, is `~/AI-management/viz/docs/samples/synthetic-brief.pdf`.
 - **The reader test.** Before the brief goes to the user, give a fresh reader, with no other context, only its pages. The reader is
-  a fresh session, or a workflow agent of the project's own session at a lower effort than the session; never the user. It must be able to say what the project
+  a fresh session, or a workflow agent of the project's viz session at a lower effort than the session; never the user. It must be able to say what the project
   is about, its target, its purpose, its goal, where it stands, and what each decision asks; whatever it lists as unclear is fixed.
 - **Example.** The synthetic project's toy brief, `examples/synthetic/viz/brief.yaml`, built into `docs/samples/synthetic-brief.pdf`: a toy reference note (`examples/synthetic/docs/toy-reference.pdf`) is cut for its Fig. 1 and its tables
   are read as CSV files (`examples/synthetic/docs/hepdata/`), the road is the synthetic steps ledger, and four decisions (D4 is general: the questions) cover nineteen parameters, one whose expectation an article sets, one a
@@ -203,7 +203,7 @@ that only the user can take. The user sees pictures first.
 ## 9. The user's answers
 
 - **How.** **The user reads the brief**: its pictures first, then the decisions; the order of building and the order of reading are different things. The user answers in the
-  project's own session. Record each answer with `viz decisions answer "D1: yes" "D4: no"` (verbatim and dated, in `viz/ledger/decisions.jsonl`);
+  project's viz session. Record each answer with `viz decisions answer "D1: yes" "D4: no"` (verbatim and dated, in `viz/ledger/decisions.jsonl`);
   `viz decisions status` lists what is answered. Applying an answer is then your own edit of `viz/watch.yaml`: write `approved_by: user (D<n>, <date>)` on the expectation, and
   write the approved change rule or action, with the answer cited in the note. Every change carries a reason in the `note`; git keeps the old text of `watch.yaml`, and
   each iteration's scorecard keeps the expectation it was judged against. A refused part stays unset. A parameter with no significance rule shows

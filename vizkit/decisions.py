@@ -1,6 +1,6 @@
 """``viz decisions``: what the user decides, in plain words, with every id defined (step 6-0-2 built it for one project; step 6-0-4 made it a shared command).
 
-The project's own session writes ``viz/decisions.yaml``. The tool checks it against the project's watch list (``viz/watch.yaml``), builds
+The project's viz session writes ``viz/decisions.yaml``. The tool checks it against the project's watch list (``viz/watch.yaml``), builds
 ``viz/out/decisions.pdf`` and records the user's answers in ``viz/ledger/decisions.jsonl``. It holds no rule of any project: what each part of a parameter
 may be, and the checks, are below.
 
@@ -312,7 +312,7 @@ def render(project, spec: dict) -> str:
     parts_of = {pid: {part: part_of(spec, p, part) for part in PARTS} for pid, p in params.items()}
     touched = {d["id"]: [pid for pid, ps in parts_of.items() if any(v["by"] == "decision" and v["id"] == d["id"] for v in ps.values())] for d in decisions}
     out = [pre, f"{{\\raggedright\\bfseries\\LARGE {t(spec['title'])}\\par}}", "\\vspace{0.3em}",
-           t(f"viz, decisions. Prepared {date} for the user. You answer in the project's own session; nothing is applied before you answer."),
+           t(f"viz, decisions. Prepared {date} for the user. You answer in the project's viz session; nothing is applied before you answer."),
            vpdf.heading_tex(2, f"What {name} is"), t(spec["about"]),
            vpdf.heading_tex(2, "What viz needs for each quantity the project produces"), "\\begin{itemize}",
            "\\item " + t("**its expectation:** what the value should be, and how far it may stray;"),

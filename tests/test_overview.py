@@ -202,7 +202,7 @@ class StalenessTests(OverviewCase):
         row = next(l for l in self.md().splitlines() if l.startswith("| `proj` |"))
         self.assertIn("**stale**: the steps ledger changed since the page was built", row)
         self.assertEqual(self.rows()["proj2"]["stale"], [])  # only that project
-        self.assertEqual(call_main("--project", str(self.root), "status")[0], 0)  # the project's own session rebuilds the page
+        self.assertEqual(call_main("--project", str(self.root), "status")[0], 0)  # the project's viz session rebuilds the page
         self.assertEqual(self.rows()["proj"]["stale"], [])
 
     def test_a_viz_command_that_writes_a_ledger_refreshes_the_page_so_the_project_is_not_stale(self):

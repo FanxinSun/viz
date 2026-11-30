@@ -1,5 +1,5 @@
 # viz/decisions.yaml of the synthetic project: the SAMPLE decisions file of step 6-0-4 (viz decisions build -> viz/out/decisions.pdf).
-# The words are the tool author's, for a toy project; no real decision is in it. A real project's own session writes its file in its own words.
+# The words are the tool author's, for a toy project; no real decision is in it. A real project's viz session writes its file in its own words.
 date: '2026-11-24'
 title: 'The synthetic project: what you decide'
 about: 'The synthetic project is a toy. It is a made-up pipeline that acquires events, selects them and measures a few numbers and one spectrum, and it

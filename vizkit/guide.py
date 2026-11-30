@@ -15,7 +15,7 @@ from .errors import VizError
 
 KIT = Path(__file__).resolve().parent.parent
 READING_LIST = Path("docs") / "reading-list.txt"
-CLOSING = "Read every file above, whole, in this order. Then follow the order of work in the first one, in your project's own repository."
+CLOSING = "Read every file above, whole, in this order. Then follow the order of work in the first one, in your project's folder, as its viz session."
 
 
 def entries(kit: Optional[Path] = None) -> List[Tuple[Path, str]]:

@@ -2,7 +2,7 @@
 and answers the user's format feedback of 2026-11-25: an abstract the size of a paper's, a numbered reference list, a target that shows each thing it consists
 of, and the key quantities in pictures before the first decision.
 
-The project's own session writes ``viz/brief.yaml``; this module checks it and draws and typesets everything: ``viz/out/brief.pdf``, ``brief.tex`` and the figures in
+The project's viz session writes ``viz/brief.yaml``; this module checks it and draws and typesets everything: ``viz/out/brief.pdf``, ``brief.tex`` and the figures in
 ``viz/out/brief/``. It holds no word of any project. Commands (the CLI is in ``cli.py``):
 
 * ``viz brief inventory --refs DIR [--hepdata DIR]``: what ``viz primer inventory`` does, into ``viz/brief/inventory/``.
@@ -780,7 +780,7 @@ def draft_text(project, products, watch) -> str:
         "keeper_confirms": [TODO],
         "keeper_open": [TODO],
     }
-    head = ("# viz/brief.yaml: the brief of this project (viz brief). Written by the project's own session.\n"
+    head = ("# viz/brief.yaml: the brief of this project (viz brief). Written by the project's viz session.\n"
             "# Every TODO must be replaced by the project's own words and numbers, each with its source, before `viz brief check` passes.\n"
             "# Cite a reference as [@key]. The four parts draw only from the references the project collected before it started and its steps ledger;\n"
             "# the key quantities may also show what the project has measured so far (kind: viz), never a sealed value. Format: the docstring of vizkit/brief.py.\n")
@@ -1136,7 +1136,7 @@ class Doc:
         pre = vpdf.PREAMBLE.replace("HEADLEFT", f"viz: {project.name}, brief").replace("HEADRIGHT", str(spec["date"]))
         pre = pre.replace("\\begin{document}", "\\usepackage{needspace}\n\\setlength{\\parskip}{0.3em}\n\\setlength{\\tabcolsep}{3pt}\n\\begin{document}")
         out = [pre, "{\\raggedright\\bfseries\\LARGE " + self.t(spec["title"]) + "\\par}", "\\vspace{0.2em}", "{\\small " + self.t(spec["subtitle"]) + "\\par}", "\\vspace{0.3em}",
-               self.t(f"Prepared {spec['date']} for the user. You answer in the project's own session; nothing is applied before you answer."),
+               self.t(f"Prepared {spec['date']} for the user. You answer in the project's viz session; nothing is applied before you answer."),
                self.heading(2, self.t(f"What {project.name} is")), self.t(spec["abstract"]) + "\\par"]
         for p in parts_of_spec(spec):
             out += self.part(p)

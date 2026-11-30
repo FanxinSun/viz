@@ -4,7 +4,7 @@ shared command).
 A primer is one PDF, ``viz/out/primer.pdf`` (at most 5 A4 pages), in four parts, in this order: what the project is **about**, its **target**, its
 **purpose**, its **goal** and road. Each part is a heading, a lead of at most 5 lines and one to three figures, each with a caption of at most 4 lines and its
 source. It is made only from the references the project collected before it started (and the project's own steps ledger for the road): never from a result of
-the project, and a sealed product never appears. The project's own session writes ``viz/primer.yaml``; this module checks it and draws everything.
+the project, and a sealed product never appears. The project's viz session writes ``viz/primer.yaml``; this module checks it and draws everything.
 
 Commands:
 
@@ -272,7 +272,7 @@ def draft_text(project) -> str:
         ],
         "closing": TODO,
     }
-    head = ("# viz/primer.yaml: the primer of this project (viz primer). Written by the project's own session.\n"
+    head = ("# viz/primer.yaml: the primer of this project (viz primer). Written by the project's viz session.\n"
             "# Every TODO must be replaced by the project's own words and numbers, each with its source, before `viz primer check` passes.\n"
             "# Only the references the project collected before it started, and its steps ledger, may be used: never a result, never a sealed product.\n")
     body = yaml.safe_dump(spec, sort_keys=False, allow_unicode=True, width=140)

@@ -320,7 +320,7 @@ class ItemRuleTests(unittest.TestCase):
         for needle in ("`viz/out/brief.pdf`, with no page limit", "about", "target", "purpose", "goal", "up to sixteen figures", "The abstract has 150 to 300 words", "five lines", "four lines",
                        "`[@key]`", "**Never a result of the project, and never a sealed product**", "the project's own question list and its steps ledger", "viz brief draft", "viz brief check", "viz brief build",
                        "`TODO`", "the project's order of execution", "so declare the products and their seals first (item 4)", "`PROBLEM: <where>: <what>`",
-                       "The reader is a fresh session, or a workflow agent of the project's own session at a lower effort than the session; never the user",
+                       "The reader is a fresh session, or a workflow agent of the project's viz session at a lower effort than the session; never the user",
                        "and what each decision asks", "one to twelve typical or important quantities"):
             self.assertIn(needle, t, needle)
         for old in ("five A4 pages", "viz primer", "viz decisions check", "viz decisions build", "decisions page"):
@@ -367,7 +367,7 @@ class ItemRuleTests(unittest.TestCase):
 
     def test_item_9_the_user_reads_the_brief_and_answers_are_recorded_one_way(self):
         t = item(9)
-        for needle in ("**The user reads the brief**: its pictures first, then the decisions; the order of building and the order of reading are different things", "in the project's own session", "write `approved_by: user (D<n>, <date>)` on the expectation, and write the approved change rule or action",
+        for needle in ("**The user reads the brief**: its pictures first, then the decisions; the order of building and the order of reading are different things", "in the project's viz session", "write `approved_by: user (D<n>, <date>)` on the expectation, and write the approved change rule or action",
                        'viz decisions answer "D1: yes" "D4: no"', "viz decisions status", "`approved_by: user (D<n>, <date>)`", "A refused part stays unset",
                        "`watch / no_significance_rule`: that is correct, not a defect"):
             self.assertIn(needle, t, needle)
@@ -459,6 +459,25 @@ class ManagedApartTests(unittest.TestCase):
             found = self.printed_words(mod.read_text(encoding="utf-8"), banned)
         self.assertEqual(sorted(line for line, _ in found), [6, 9])  # the f-string and the plain string; the docstrings are skipped; font_manager and contextmanager are not the word
 
+    OLD_WORDING = ("project's own session", "project's own repository", "in its own repository")
+
+    @staticmethod
+    def phrases_in(text: str, phrases) -> list:
+        flat_text = " ".join(text.split())
+        return [p for p in phrases if p in flat_text]
+
+    def test_no_wording_from_before_the_separate_viz_session_wording_step(self):
+        files = [p for d in ("docs", "skill", "vizkit") for p in sorted((REPO / d).rglob("*")) if p.is_file() and p.suffix in (".md", ".txt", ".py", ".yaml")]
+        files.append(REPO / "README.md")
+        self.assertGreater(len(files), 40)  # a scan of nothing proves nothing
+        for path in files:
+            self.assertEqual(self.phrases_in(path.read_text(encoding="utf-8"), self.OLD_WORDING), [], str(path.relative_to(REPO)))
+        # the scan can find them, also across a line break and in the plural
+        self.assertEqual(self.phrases_in("in the project's own\nsession writes", self.OLD_WORDING), ["project's own session"])
+        self.assertEqual(self.phrases_in("a project's own repository, and the project's own sessions", self.OLD_WORDING), ["project's own session", "project's own repository"])
+        self.assertEqual(self.phrases_in("the viz/ folder in its own repository:", self.OLD_WORDING), ["in its own repository"])
+        self.assertEqual(self.phrases_in("the project's viz session; a git repository of its own", self.OLD_WORDING), [])
+
     def test_the_standing_rules_are_in_front_of_the_first_old_one_R1(self):
         guide = read("ADOPTING.md")
         a = guide.index("- **A project's viz is the work of a viz session of its own.**")
@@ -513,7 +532,7 @@ class ManagedApartTests(unittest.TestCase):
         self.assertIn(five + "\n6. When a `viz` check refuses", skill)
         self.assertLess(skill.index("4. Work in your own project only"), skill.index(five))
         readme = read_path(REPO / "README.md")
-        line = "You work as the project's viz session: apart from the project's own sessions and plan, in `viz/` only (`docs/ADOPTING.md`, the standing rules)."
+        line = "You work as the project's viz session: apart from the project's other sessions and plan, in `viz/` only (`docs/ADOPTING.md`, the standing rules)."
         self.assertEqual(readme.count(line), 1)
         self.assertLess(readme.index("3. Follow the order of work"), readme.index(line))
         self.assertLess(readme.index(line), readme.index("You write the project's content"))

@@ -6,7 +6,7 @@ files that `viz guide` lists, whole, before the first command. The session is th
 
 ## The words to give the session
 
-> Read the files that `~/AI-management/viz/bin/viz guide` lists and adopt viz in this project, in the order of `KICKOFF.md`, in this project's own repository. Write the
+> Read the files that `~/AI-management/viz/bin/viz guide` lists and adopt viz in this project, in the order of `KICKOFF.md`, as this project's viz session: work only in `viz/`, which is its own git repository. Write the
 > brief yourself, from this project's own references and documents. Ask me only the decisions, in plain words, in this session.
 > Commit and push as this project's own rules say.
 
@@ -29,5 +29,5 @@ These words are also the user's request for the scaffold.
 
 ## What is asked of the user
 
-**During the adoption, only the decisions, in plain words, in the project's own session**: a brief: its pictures first, then a few decisions, each saying what it is, what is proposed
+**During the adoption, only the decisions, in plain words, in the project's viz session**: a brief: its pictures first, then a few decisions, each saying what it is, what is proposed
 and why, every word and id defined, answered `D1: yes`, `D2: no` or `D3: <what they want instead>`. Nothing is applied before that. **Commits and pushes follow the project's own rules**; a project whose rules ask for the user's yes gets that question outside the decisions.
