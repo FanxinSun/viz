@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{{ title }} — {{ project }}</title>
+<style>
+{% include "style.css" %}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header>
+<nav aria-label="Pages">
+<ul>
+{% for label, href in nav %}
+<li><a href="{{ root }}{{ href }}"{% if href == current %} aria-current="page"{% endif %}>{{ label }}</a></li>
+{% endfor %}
+</ul>
+</nav>
+<p class="built" data-built-at="{{ built_at }}">{% if header_text is defined %}{{ header_text }}{% else %}{{ project }} · iteration {{ iteration }} · built {{ built_at }}{% endif %}</p>
+</header>
+<main id="main">
+{% block body %}{% endblock %}
+</main>
+</body>
+</html>

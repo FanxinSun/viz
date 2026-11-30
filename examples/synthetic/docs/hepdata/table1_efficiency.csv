@@ -1,0 +1,7 @@
+#: name: Table I
+#: description: Selection efficiency of the toy detector in three run periods, in the simulation and in the data.
+#: keyword: toy example, made for the viz synthetic example
+period,toy_simulation,toy_data
+1,0.78,0.76
+2,0.81,0.8
+3,0.8,0.82

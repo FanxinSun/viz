@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://viz.invalid/schema/steps.schema.json",
+  "title": "viz/ledger/steps.yaml: one record per plan step or sub-step (plan D8); a ledger of states, never an ordering (machine rule 3)",
+  "type": "array",
+  "items": {"$ref": "#/$defs/step"},
+  "$defs": {
+    "text": {"type": ["string", "null"]},
+    "number": {"type": ["number", "null"], "minimum": 0},
+    "step": {
+      "type": "object",
+      "required": ["id", "title", "status"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"},
+        "title": {"type": "string", "minLength": 1},
+        "parent": {"description": "the id of the step this is a sub-step of; the tree is the only structure the ledger has", "$ref": "#/$defs/text"},
+        "status": {"enum": ["planned", "open", "running", "sent_back", "closed", "retired", "blocked"]},
+        "status_since": {"description": "the date of the last change of status (stamped by every viz ledger command that changes it; seeding takes the date of the cue it read)", "$ref": "#/$defs/text"},
+        "opened": {"$ref": "#/$defs/text"},
+        "closed": {"$ref": "#/$defs/text"},
+        "passes": {"description": "round-trips: how many times the step was done", "type": ["integer", "null"], "minimum": 0},
+        "compute_s": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "properties": {"approved": {"$ref": "#/$defs/number"}, "used": {"$ref": "#/$defs/number"}}
+        },
+        "downloads_bytes": {"type": ["integer", "null"], "minimum": 0},
+        "products_written": {"description": "ids of the data products the step wrote", "type": "array", "items": {"type": "string"}},
+        "executor": {"$ref": "#/$defs/text"},
+        "decisions": {"type": "array", "items": {"type": "string"}},
+        "notes": {"description": "free text; `kind=<k>` and `owner=<o>` in a note of a blocked or sent-back step say what its automatic blocker is", "type": "array", "items": {"type": "string"}}
+      }
+    }
+  }
+}

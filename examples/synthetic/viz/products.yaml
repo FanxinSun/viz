@@ -1,0 +1,126 @@
+- id: raw
+  stage: raw
+  produced_by: acquire
+  role: input
+  path: raw_events.csv
+  format: csv
+  count: rows
+  expected:
+    exists: true
+    rows: 5000
+    columns:
+    - run
+    - event
+    - pt
+- id: cutflow
+  stage: selection
+  produced_by: select
+  role: product
+  path: cutflow.json
+  format: json
+  removed: data.removed
+  expected:
+    exists: true
+- id: skim
+  stage: selection
+  produced_by: select
+  role: product
+  path: skim.csv
+  format: csv
+  count: rows
+  expected:
+    exists: true
+    columns:
+    - run
+    - event
+    - pt
+- id: scalars
+  stage: measurement
+  produced_by: measure
+  role: product
+  path: scalars.json
+  format: json
+  expected:
+    exists: true
+- id: spectrum
+  stage: measurement
+  produced_by: measure
+  role: product
+  path: spectrum.csv
+  format: csv
+  expected:
+    exists: true
+    rows: 10
+    columns:
+    - x_lo
+    - x_hi
+    - y
+    - unc
+- id: fit
+  stage: fit
+  produced_by: fit
+  role: product
+  path: fit.json
+  format: json
+  expected:
+    exists: true
+- id: aux
+  stage: measurement
+  produced_by: measure
+  role: product
+  path: aux.json
+  format: json
+  expected:
+    exists: true
+- id: runs
+  stage: measurement
+  produced_by: qc
+  role: product
+  path: runs.json
+  format: json
+  expected:
+    exists: true
+- id: pt_sample
+  stage: measurement
+  produced_by: measure
+  role: product
+  path: pt_sample.npz
+  format: npz
+  expected:
+    exists: true
+- id: probe
+  stage: measurement
+  produced_by: measure
+  role: product
+  path: probe.json
+  format: json
+  expected:
+    exists: true
+- id: model_pattern
+  stage: measurement
+  produced_by: model
+  role: product
+  path: model_pattern.csv
+  format: csv
+  expected:
+    exists: true
+    rows: 20
+    columns:
+    - x_lo
+    - x_hi
+    - y
+    - unc
+- id: model_noise
+  stage: measurement
+  produced_by: model
+  role: product
+  path: model_noise.csv
+  format: csv
+  expected:
+    exists: true
+    rows: 20
+    columns:
+    - x_lo
+    - x_hi
+    - y
+    - unc

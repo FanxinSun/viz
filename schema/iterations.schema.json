@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://viz.invalid/schema/iterations.schema.json",
+  "title": "viz/ledger/iterations.yaml: one record per run that produced results",
+  "type": "array",
+  "items": {"$ref": "#/$defs/iteration"},
+  "$defs": {
+    "text": {"type": ["string", "null"]},
+    "iteration": {
+      "type": "object",
+      "required": [
+        "id", "opened", "closed", "step", "question", "hypothesis", "targets", "config_files", "config_digest",
+        "code_digest", "inputs", "executor", "reason", "snapshot_sha256", "baseline", "baseline_history"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"},
+        "opened": {"type": "string", "minLength": 1},
+        "closed": {"$ref": "#/$defs/text"},
+        "step": {"$ref": "#/$defs/text"},
+        "question": {"$ref": "#/$defs/text"},
+        "hypothesis": {"type": "string", "minLength": 1},
+        "targets": {"type": "array", "items": {"type": "string"}},
+        "predictions": {
+          "description": "the direction each target is expected to move (step 3, C5); absent when none was given",
+          "type": "object",
+          "additionalProperties": {"enum": ["higher", "lower", "closer", "farther", "unchanged", "any"]}
+        },
+        "failing_checks": {
+          "description": "the checks that failed in the newest build of an iteration closed with --with-failing-checks (step 4, C18); absent when none",
+          "type": "array",
+          "items": {"type": "object", "required": ["check", "where"], "additionalProperties": false, "properties": {"check": {"type": "string"}, "where": {"type": "string"}}}
+        },
+        "config_files": {"type": "array", "items": {"type": "string"}},
+        "config_digest": {"$ref": "#/$defs/text"},
+        "code_digest": {"$ref": "#/$defs/text"},
+        "inputs": {"type": "object", "additionalProperties": {"type": ["string", "null"]}},
+        "executor": {"$ref": "#/$defs/text"},
+        "reason": {"$ref": "#/$defs/text"},
+        "snapshot_sha256": {"$ref": "#/$defs/text"},
+        "baseline": {"type": "boolean"},
+        "baseline_history": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+# The two manual blockers the synthetic project ships with (step 3): ages are fixed against VIZ_NOW=2026-11-11T09:00:00 (B1: 10 days, B2: 3 days). The builds add the automatic ones.
+- id: B1
+  what: a download returns HTTP 403
+  kind: external_access
+  owner: external
+  since: 2026-11-01
+  auto: false
+- id: B2
+  what: approve the compute for step s5
+  blocks:
+    steps:
+    - s5
+  kind: user_decision
+  owner: user
+  since: 2026-11-08
+  plan_point: U2
+  auto: false

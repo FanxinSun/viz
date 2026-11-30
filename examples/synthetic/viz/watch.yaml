@@ -1,0 +1,474 @@
+- id: calib_offset
+  name: calibration offset
+  form: scalar
+  unit: ns
+  how:
+    reader: json
+    source: scalars.json
+    value: calib_offset.value
+    unc: calib_offset.unc
+  uncertainty: from the calibration fit
+  why_it_matters: an offset away from zero biases every time measurement
+  expectation:
+    kind: reference
+    ref: 0.0
+    tolerance:
+      abs: 1.0
+    source: 'synthetic test bed: the ground truth is expected_verdicts.yaml'
+    set_by: test bed author (the step 1 executor)
+    approved_by: n/a (synthetic example, not a real approval)
+    set_on: 2026-11-10
+    note: 'planted: a true improvement at the second iteration'
+  significance:
+    nsigma: 3
+  on_unexpected: re-run the calibration with the previous constants
+  action_hints:
+  - when:
+    - worse
+    - unexpected
+    text: check the pedestal subtraction
+  figures:
+  - F1-calib
+- id: sel_eff
+  name: selection efficiency
+  form: scalar
+  how:
+    reader: json
+    source: scalars.json
+    value: sel_eff.value
+    unc: sel_eff.unc
+  uncertainty: binomial, declared in the config
+  why_it_matters: the efficiency feeds every yield
+  expectation:
+    kind: reference
+    ref: 0.8
+    tolerance:
+      abs: 0.05
+    source: 'synthetic test bed: the ground truth is expected_verdicts.yaml'
+    set_by: test bed author (the step 1 executor)
+    approved_by: n/a (synthetic example, not a real approval)
+    set_on: 2026-11-10
+    note: 'planted: a regression at the third iteration that stays within tolerance'
+  significance:
+    nsigma: 3
+  action_hints:
+  - when:
+    - worse
+    - unexpected
+    text: compare the cutflow with the previous iteration
+- id: peak_width
+  name: peak width
+  form: scalar
+  unit: MeV
+  how:
+    reader: json
+    source: scalars.json
+    value: peak_width.value
+    unc: peak_width.unc
+  why_it_matters: the resolution of the peak
+  expectation:
+    kind: band
+    lo: 9.0
+    hi: 11.0
+    source: 'synthetic test bed: the ground truth is expected_verdicts.yaml'
+    set_by: test bed author (the step 1 executor)
+    approved_by: n/a (synthetic example, not a real approval)
+    set_on: 2026-11-10
+    note: 'planted: a side effect in a parameter the iteration did not target'
+  significance:
+    nsigma: 3
+  on_unexpected: ask which change broadened the peak before anything else
+  action_hints:
+  - when:
+    - worse
+    - unexpected
+    text: diff the two configs
+- id: noise_level
+  name: noise level
+  form: scalar
+  how:
+    reader: json
+    source: scalars.json
+    value: noise_level.value
+    unc: noise_level.unc
+  expectation:
+    kind: band
+    lo: 4.0
+    hi: 6.0
+    source: 'synthetic test bed: the ground truth is expected_verdicts.yaml'
+    set_by: test bed author (the step 1 executor)
+    approved_by: n/a (synthetic example, not a real approval)
+    set_on: 2026-11-10
+    note: 'planted: within-tolerance noise; the eye will disagree once'
+  significance:
+    nsigma: 3
+  action_hints:
+  - re-check the noise calibration
+- id: cost_per_event
+  name: cost per event
+  form: scalar
+  unit: s
+  how:
+    reader: json
+    source: scalars.json
+    value: cost_per_event.value
+    unc: cost_per_event.unc
+  why_it_matters: compute cost
+  expectation:
+    kind: direction
+    better: lower
+    source: 'synthetic test bed: the ground truth is expected_verdicts.yaml'
+    set_by: test bed author (the step 1 executor)
+    approved_by: n/a (synthetic example, not a real approval)
+    set_on: 2026-11-10
+    note: no absolute target yet; lower is better
+  significance:
+    rel: 0.05
+  action_hints:
+  - when:
+    - improved
+    text: keep the faster build
+- id: raw_events
+  name: events acquired
+  form: scalar
+  how:
+    reader: product
+    product: raw
+    field: rows
+  expectation:
+    kind: watch
+    note: 'planted: a watch-only parameter, constant'
+- id: mean_pt
+  name: mean pT of the sample
+  form: scalar
+  how:
+    reader: json
+    source: scalars.json
+    value: mean_pt.value
+    unc: mean_pt.unc
+  expectation:
+    kind: band
+    lo: 0.5
+    hi: 1.5
+    source: 'synthetic test bed: the ground truth is expected_verdicts.yaml'
+    set_by: test bed author (the step 1 executor)
+    approved_by: n/a (synthetic example, not a real approval)
+    set_on: 2026-11-10
+    note: 'planted: within its band but declared without a significance rule'
+- id: bkg_ratio
+  name: background ratio
+  form: scalar
+  how:
+    reader: json
+    source: scalars.json
+    value: bkg_ratio.value
+    unc: bkg_ratio.unc
+  expectation:
+    kind: band
+    lo: 0.0
+    hi: 0.1
+    source: 'synthetic test bed: the ground truth is expected_verdicts.yaml'
+    set_by: test bed author (the step 1 executor)
+    approved_by: n/a (synthetic example, not a real approval)
+    set_on: 2026-11-10
+    note: 'planted: outside the band from the first value on'
+  significance:
+    nsigma: 3
+  action_hints:
+  - when:
+    - unexpected
+    - outside_no_change
+    - outside_moved
+    text: re-derive the background model
+- id: spectrum
+  name: the pT spectrum
+  form: curve
+  how:
+    reader: csv
+    source: spectrum.csv
+    x_lo: x_lo
+    x_hi: x_hi
+    y: y
+    unc: unc
+  why_it_matters: the headline distribution
+  expectation:
+    kind: band
+    lo:
+      reader: csv
+      source: refs/spectrum_band.csv
+      column: lo
+    hi:
+      reader: csv
+      source: refs/spectrum_band.csv
+      column: hi
+    source: 'synthetic test bed: the ground truth is expected_verdicts.yaml'
+    set_by: test bed author (the step 1 executor)
+    approved_by: n/a (synthetic example, not a real approval)
+    set_on: 2026-11-10
+    note: 'planted: from the fourth iteration on, bin 7 is outside its band'
+  significance:
+    nsigma: 3
+  action_hints:
+  - when:
+    - unexpected
+    - outside_no_change
+    - outside_moved
+    text: look at the bin named in the detail first
+- id: fit_corr
+  name: correlation matrix of the fit
+  form: matrix
+  how:
+    reader: json
+    source: fit.json
+    value: corr
+    unc: corr_unc
+  expectation:
+    kind: bound
+    hi: 0.9
+    abs: true
+    elements: offdiag
+    source: 'synthetic test bed: the ground truth is expected_verdicts.yaml'
+    set_by: test bed author (the step 1 executor)
+    approved_by: n/a (synthetic example, not a real approval)
+    set_on: 2026-11-10
+    note: 'planted: rho12 crosses 0.9 at the fourth iteration'
+  significance:
+    nsigma: 3
+  action_hints:
+  - when:
+    - unexpected
+    - outside_no_change
+    - outside_moved
+    text: reparametrise the two correlated parameters
+  symbol: ρ
+- id: fit_params
+  name: fitted parameters
+  form: vector
+  how:
+    reader: json
+    source: fit.json
+    value: params
+    unc: errors
+  expectation:
+    kind: reference
+    ref:
+      reader: json
+      source: refs/fit_reference.json
+      value: params
+      unc: errors
+    tolerance:
+      chi2ndf_max: 2
+    source: 'synthetic test bed: the ground truth is expected_verdicts.yaml'
+    set_by: test bed author (the step 1 executor)
+    approved_by: n/a (synthetic example, not a real approval)
+    set_on: 2026-11-10
+    note: 'planted: constant and within the reference'
+  significance:
+    nsigma: 3
+- id: pt_sample
+  name: the pT sample
+  form: sample
+  how:
+    reader: npz
+    source: pt_sample.npz
+    value: pt
+  expectation:
+    kind: shape
+    ref:
+      reader: csv
+      source: refs/pt_reference.csv
+      column: pt
+    test: ks
+    p_min: 0.01
+    source: 'synthetic test bed: the ground truth is expected_verdicts.yaml'
+    set_by: test bed author (the step 1 executor)
+    approved_by: n/a (synthetic example, not a real approval)
+    set_on: 2026-11-10
+    note: 'planted: identical in every iteration, shape-compatible with the reference'
+  significance:
+    test: ks
+    nsigma: 3
+- id: events_lost
+  name: events lost without a cut
+  form: scalar
+  how:
+    reader: expr
+    expr: P['raw']['rows'] - P['cutflow']['data']['removed'] - P['skim']['rows']
+  why_it_matters: events must leave a stage only through a declared cut
+  expectation:
+    kind: stage_consistency
+    expect: 0
+    atol: 0
+    stages:
+    - raw
+    - selection
+    source: 'synthetic test bed: the ground truth is expected_verdicts.yaml'
+    set_by: test bed author (the step 1 executor)
+    approved_by: n/a (synthetic example, not a real approval)
+    set_on: 2026-11-10
+    note: 'planted: a stage silently drops events at the third iteration'
+  significance:
+    abs: 0.5
+  on_unexpected: stop and find the stage that drops events
+  action_hints:
+  - when:
+    - worse
+    - unexpected
+    text: compare the skim with the cutflow
+- id: aux_ratio
+  name: auxiliary ratio
+  form: scalar
+  how:
+    reader: json
+    source: aux.json
+    value: ratio.value
+    unc: ratio.unc
+  expectation:
+    kind: band
+    lo: 0.9
+    hi: 1.1
+    source: 'synthetic test bed: the ground truth is expected_verdicts.yaml'
+    set_by: test bed author (the step 1 executor)
+    approved_by: n/a (synthetic example, not a real approval)
+    set_on: 2026-11-10
+    note: 'planted: its product is missing at the third iteration'
+  significance:
+    nsigma: 3
+  action_hints:
+  - when:
+    - extract_failed
+    text: restore aux.json
+- id: flagged_runs
+  name: runs flagged by quality control
+  form: idset
+  how:
+    reader: idset_json
+    source: runs.json
+    value: flagged
+  expectation:
+    kind: subset_of
+    allowed:
+    - 101
+    - 104
+    - 107
+    - 110
+    source: 'synthetic test bed: the ground truth is expected_verdicts.yaml'
+    set_by: test bed author (the step 1 executor)
+    approved_by: n/a (synthetic example, not a real approval)
+    set_on: 2026-11-10
+    note: 'planted: a project-local form and kind; run 107 is added at the fourth iteration'
+  significance:
+    any_change: true
+- id: repro_probe
+  name: reproducibility probe
+  form: scalar
+  how:
+    reader: json
+    source: probe.json
+    value: value
+    unc: unc
+  expectation:
+    kind: band
+    lo: 2.5
+    hi: 3.5
+    source: 'synthetic test bed: the ground truth is expected_verdicts.yaml'
+    set_by: test bed author (the step 1 executor)
+    approved_by: n/a (synthetic example, not a real approval)
+    set_on: 2026-11-10
+    note: 'planted: changes with a hidden state while config, code and inputs are identical'
+  significance:
+    nsigma: 3
+  on_unexpected: find the hidden state before trusting any result of this iteration
+  action_hints:
+  - when:
+    - non_reproducible
+    text: re-run with a clean environment
+- id: model_pattern
+  name: model with a coherent residual
+  form: curve
+  how:
+    reader: csv
+    source: model_pattern.csv
+    x_lo: x_lo
+    x_hi: x_hi
+    y: y
+    unc: unc
+  why_it_matters: a shape problem of the model is a coherent residual, not statistical noise
+  expectation:
+    kind: reference
+    ref:
+      reader: csv
+      source: refs/model_ref.csv
+      x_lo: x_lo
+      x_hi: x_hi
+      y: y
+      unc: unc
+    tolerance:
+      chi2ndf_max: 2
+    source: 'synthetic test bed: the ground truth is expected_verdicts.yaml'
+    set_by: test bed author (the step 2 executor)
+    approved_by: n/a (synthetic example, not a real approval)
+    set_on: 2026-11-10
+    note: 'planted: chi2/ndf is within tolerance, but the residuals run one way below x = 10 and the other above (two runs)'
+  significance:
+    nsigma: 3
+  residuals:
+    pattern_p: 0.01
+    regions:
+      low: [0, 10]
+      high: [10, 20]
+- id: model_noise
+  name: model with a noisy residual
+  form: curve
+  how:
+    reader: csv
+    source: model_noise.csv
+    x_lo: x_lo
+    x_hi: x_hi
+    y: y
+    unc: unc
+  why_it_matters: scatter that is consistent with the uncertainties is not a shape problem
+  expectation:
+    kind: reference
+    ref:
+      reader: csv
+      source: refs/model_ref.csv
+      x_lo: x_lo
+      x_hi: x_hi
+      y: y
+      unc: unc
+    tolerance:
+      chi2ndf_max: 2
+    source: 'synthetic test bed: the ground truth is expected_verdicts.yaml'
+    set_by: test bed author (the step 2 executor)
+    approved_by: n/a (synthetic example, not a real approval)
+    set_on: 2026-11-10
+    note: 'planted: the same reference, the same tolerance, residuals that scatter (statistical noise)'
+  significance:
+    nsigma: 3
+  residuals:
+    pattern_p: 0.01
+    regions:
+      low: [0, 10]
+      high: [10, 20]
+- id: res.model_pattern.runs_p
+  name: runs-test p of the pattern model's residuals
+  form: scalar
+  how:
+    reader: residual
+  why_it_matters: a low p-value means a coherent pattern, a shape problem of the model
+  expectation:
+    kind: bound
+    lo: 0.01
+    source: 'synthetic test bed: the ground truth is expected_verdicts.yaml'
+    set_by: test bed author (the step 2 executor)
+    approved_by: n/a (synthetic example, not a real approval)
+    set_on: 2026-11-10
+    note: 'planted: the pattern model is outside the bound from the first value on (p ~ 5e-5)'
+  significance:
+    abs: 0.05
+  action_hints:
+  - when:
+    - unexpected
+    - outside_no_change
+    text: look at the sign of the residuals by region

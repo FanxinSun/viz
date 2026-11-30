@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://viz.invalid/schema/probe_runs.schema.json",
+  "title": "viz/ledger/probes/<id>.yaml: one record per `viz probe run` (append-only; plan F3, step 3-1)",
+  "type": "array",
+  "items": {"$ref": "#/$defs/run"},
+  "$defs": {
+    "number": {"oneOf": [{"type": "number"}, {"const": "inf"}, {"const": "-inf"}, {"type": "null"}]},
+    "param": {
+      "type": "object",
+      "required": ["value", "unc", "display", "within", "d", "detail", "error"],
+      "additionalProperties": false,
+      "properties": {
+        "value": {"$ref": "#/$defs/number"},
+        "unc": {"$ref": "#/$defs/number"},
+        "display": {"type": ["string", "null"]},
+        "within": {"type": ["boolean", "null"]},
+        "d": {"$ref": "#/$defs/number"},
+        "detail": {"type": ["string", "null"]},
+        "error": {"type": ["string", "null"]}
+      }
+    },
+    "value": {
+      "type": "object",
+      "required": ["value", "out", "status", "exit_code", "seconds", "error", "params"],
+      "additionalProperties": false,
+      "properties": {
+        "value": {"type": ["number", "string"]},
+        "out": {"type": "string"},
+        "status": {"enum": ["ok", "failed", "timeout"]},
+        "exit_code": {"type": ["integer", "null"]},
+        "seconds": {"type": "number"},
+        "error": {"type": ["string", "null"]},
+        "params": {"type": "object", "additionalProperties": {"$ref": "#/$defs/param"}}
+      }
+    },
+    "run": {
+      "type": "object",
+      "required": ["run_at", "code_digest", "runner", "knob", "current", "params", "expectation", "values"],
+      "additionalProperties": false,
+      "properties": {
+        "run_at": {"type": "string", "minLength": 1},
+        "code_digest": {"type": ["string", "null"]},
+        "runner": {"type": "string"},
+        "knob": {"type": "string"},
+        "current": {"type": ["number", "string", "null"]},
+        "params": {"type": "array", "items": {"type": "string"}},
+        "expectation": {
+          "description": "what the figure shades, per parameter: the expectation of the first value that gave one",
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["draw", "lo", "hi", "expected"],
+            "additionalProperties": false,
+            "properties": {
+              "draw": {"enum": ["band", "limits", "tolerance", null]},
+              "lo": {"$ref": "#/$defs/number"},
+              "hi": {"$ref": "#/$defs/number"},
+              "expected": {"type": ["string", "null"]}
+            }
+          }
+        },
+        "values": {"type": "array", "items": {"$ref": "#/$defs/value"}}
+      }
+    }
+  }
+}

@@ -1,0 +1,440 @@
+# viz/brief.yaml of the synthetic project: the SAMPLE brief of step 6-0-5 (viz brief build -> viz/out/brief.pdf), the one document that replaces the sample primer and the
+# sample decisions page of step 6-0-4. The words are the tool author's, for a toy project; every number is printed in the toy reference note (docs/toy-reference.pdf, written
+# by make_toy_reference.py, with its tables in docs/hepdata/). No real project and no real decision is in it. A real project's own session writes its brief in its own words.
+date: "2026-11-26"
+title: "The synthetic project: what it is, and what you decide"
+subtitle: >-
+  A sample made for the viz example, for a toy project: look at the format. Every word is the tool author's and every number is printed in the toy reference note;
+  nothing here describes a real measurement.
+
+abstract: >-
+  The synthetic project is a toy made for the examples of viz, and this brief is a sample of the document that viz writes for a real project: every word is the
+  tool author's, every number is printed in the toy reference note [@toy_note], and nothing here describes a real measurement. The question the toy asks is whether
+  the three run periods of a made-up detector agree with each other and with its simulation. The data are events that a toy pipeline acquires, selects and
+  measures. The method is to compare, period by period, the share of events the selection keeps, the number of events, and the position and width of the one peak
+  in the spectrum, all printed in the note and in its tables [@toy_tables]. The target is therefore eight things, shown below: the spectrum, the efficiency, the
+  number of events, the spectrum in each of the three periods, and the peak's position and width. The project will deliver a pipeline whose every number is
+  followed against an expectation, with a record of what changed between two runs and why, and a short list of decisions that only the user can take. It stands in
+  the middle of its steps [@steps]: the first measurement is done, the fit is sent back, and the large sample waits for a decision on its compute, while the open
+  points of the project are kept in its own list [@open_points]. Nothing is applied before the user answers.
+
+references:
+  toy_note:
+    type: article
+    authors: "the tool author"
+    title: "A toy reference note"
+    year: 2026
+    report: "made for the viz synthetic example (not a paper); two pages: Fig. 1 and 2, Tables I to III"
+    pdf: docs/toy-reference.pdf
+  toy_tables:
+    type: data
+    title: "The toy note's three tables and its three spectra, as HEPData-style CSV files"
+    record: "none: made for the viz synthetic example (make_toy_reference.py), not a HEPData record"
+    dir: docs/hepdata
+  open_points:
+    type: document
+    path: docs/open-points.md
+    what: "the toy project's own list of open points"
+  steps:
+    type: document
+    path: viz/ledger/steps.yaml
+    what: "the toy project's steps ledger"
+
+parts:
+  - id: about
+    heading: "1. What it is about: a toy pipeline that measures a spectrum"
+    lead: >-
+      The synthetic project is a toy. A made-up detector produces events, a pipeline selects them and measures a spectrum with one peak, and a handful of numbers
+      say whether the pipeline still behaves. It exists to test the tools of viz against a known answer. Everything below is invented for that purpose.
+    figures:
+      - id: stations
+        kind: ring
+        width: half
+        detectors: [A, B, C, D]
+        marks:
+          A: "where the toy signal appears"
+          B: "where the toy check runs"
+        caption: "One toy detector with four stations. Each records the same kind of events with its own apparatus."
+        source: "drawn: the four stations are the tool author's words for the toy"
+      - id: event_path
+        kind: tree
+        width: half
+        root: "A toy event arrives"
+        branches:
+          - {if: "it passes the selection", then: "it is counted in the spectrum"}
+          - {if: "it fails the selection", then: "it is removed and counted in the cutflow"}
+        caption: "What the toy pipeline does with each event: the two ways it can go."
+        source: "drawn: the tool author's words for the toy [@toy_note]"
+
+  - id: target
+    heading: "2. The target: the same selection in every run period"
+    lead: >-
+      If the pipeline is sound, the selection keeps about the same share of events in every run period, the peak sits in the same place with the same width, and
+      the simulation describes the data. If a period stands out, something changed in the detector or in the pipeline. The toy note collected three periods of data
+      and printed what each of the eight things below looks like; the question is whether they agree.
+    observables:
+      spectrum_all: "the toy spectrum, the number of events in each bin of the measured quantity, as the note first prints it"
+      efficiency: "the share of events the selection keeps in each period, in the simulation and in the data"
+      spectrum_p1: "the toy spectrum in run period 1"
+      spectrum_p2: "the toy spectrum in run period 2"
+      spectrum_p3: "the toy spectrum in run period 3"
+      peak_position: "where the peak sits in each period"
+      peak_width: "how wide the peak is in each period"
+      events: "how many events each period has"
+    figures:
+      - id: spectrum_cut
+        kind: crop
+        shows: [spectrum_all]
+        from: toy_note
+        page: 1
+        box_pt: [45, 110, 545, 416]
+        axes: {x: [-0.5, 10.5], y: [0, 100]}
+        labels:
+          - {text: "peak", at: {x: 5, y: 72}}
+        caption: "The toy note's own picture: events in each bin of the measured quantity. One peak stands out on a falling background."
+        source: "[@toy_note], Fig. 1, PDF page 1"
+      - id: efficiency
+        kind: bars
+        shows: [efficiency]
+        ylabel: "selection efficiency"
+        groups: ["period 1", "period 2", "period 3"]
+        series:
+          - {name: "toy simulation", values: [0.78, 0.81, 0.80]}
+          - {name: "toy data", values: [0.76, 0.80, 0.82]}
+        caption: "The share of events the selection keeps in each period, in the simulation and in the data."
+        source: "[@toy_note], Table I"
+      - id: spectrum_p1
+        kind: points
+        width: third
+        shows: [spectrum_p1]
+        from: toy_tables
+        file: fig2_period1.csv
+        x: x
+        series:
+          - {name: "period 1", y: y, yerr: dy, style: points}
+        xlabel: "toy pT bin"
+        ylabel: "toy events"
+        caption: "The spectrum in period 1, with its statistical errors."
+        source: "[@toy_tables], Fig. 2, panel 1"
+      - id: spectrum_p2
+        kind: points
+        width: third
+        shows: [spectrum_p2]
+        from: toy_tables
+        file: fig2_period2.csv
+        x: x
+        series:
+          - {name: "period 2", y: y, yerr: dy, style: points}
+        xlabel: "toy pT bin"
+        ylabel: "toy events"
+        caption: "The spectrum in period 2, with its statistical errors."
+        source: "[@toy_tables], Fig. 2, panel 2"
+      - id: spectrum_p3
+        kind: points
+        width: third
+        shows: [spectrum_p3]
+        from: toy_tables
+        file: fig2_period3.csv
+        x: x
+        series:
+          - {name: "period 3", y: y, yerr: dy, style: points}
+        xlabel: "toy pT bin"
+        ylabel: "toy events"
+        caption: "The spectrum in period 3, with its statistical errors."
+        source: "[@toy_tables], Fig. 2, panel 3"
+      - id: peak_position
+        kind: points
+        width: third
+        shows: [peak_position]
+        from: toy_tables
+        file: table3_peak.csv
+        x: period
+        series:
+          - {name: "position", y: position, yerr: [position_dlow, position_dhigh], style: points}
+        xlabel: "run period"
+        ylabel: "peak position (toy bins)"
+        caption: "Where the peak sits in each period, with its errors."
+        source: "[@toy_tables], Table III"
+      - id: peak_width
+        kind: points
+        width: third
+        shows: [peak_width]
+        from: toy_tables
+        file: table3_peak.csv
+        x: period
+        series:
+          - {name: "width", y: width, yerr: [width_dlow, width_dhigh], style: points}
+        xlabel: "run period"
+        ylabel: "peak width (toy bins)"
+        caption: "How wide the peak is in each period, with its errors."
+        source: "[@toy_tables], Table III"
+      - id: events
+        kind: bars
+        width: third
+        shows: [events]
+        ylabel: "events (thousands)"
+        groups: ["period 1", "period 2", "period 3"]
+        series:
+          - {name: "toy data", values: [10, 12, 11]}
+        caption: "How much data each period has: three periods of similar size."
+        source: "[@toy_note], Table II"
+
+  - id: purpose
+    heading: "3. The purpose: one question, two possible answers"
+    lead: >-
+      The question: do the three periods of the toy data agree with each other and with the simulation? The pipeline compares them with the rules of the watch
+      list. Either answer is a result, and each leads to a different next step.
+    figures:
+      - id: outcomes
+        kind: tree
+        width: full
+        root: "Compare the toy data with the toy simulation, period by period"
+        branches:
+          - {if: "they agree in every period", then: "the pipeline behaves as expected. Record it and go on."}
+          - {if: "a period stands out", then: "look for the cause in that period before going on."}
+        caption: "The two outcomes of the comparison, and what each leads to."
+        source: "drawn: the tool author's words for the toy [@toy_note]"
+
+  - id: goal
+    heading: "4. The goal and the road: where the toy project stands"
+    lead: >-
+      The goal: a pipeline whose every number is followed against an expectation, with a record of what changed and why. The steps below are the toy project's own;
+      their states are read from its steps ledger each time the brief is built.
+    figures:
+      - id: road
+        kind: road
+        as_of: "2026-11-26"
+        steps: ledger
+        names:  # in the project's order of execution
+          s0: "Acquire the raw events"
+          s1: "Select the events and write the cutflow"
+          s2: "Measure the scalars and the spectrum"
+          s3: "Fit the model and its correlations"
+          s4: "Run the large-statistics sample"
+          s5: "Measure again with the new spectrum model"
+          s6: "Write up the loop"
+        decisions:
+          s2: [D1]
+          s3: [D2]
+          s5: [D3]
+        note_at: s5
+        note_now: "the toy project is measuring again with the new spectrum model."
+        note_always: "D1 (when a change counts) is used in every step that measures."
+        caption: "The toy project's steps in their order, with today's state. The labels D1 to D3 show which of the user's decisions belongs to which step."
+        source: "[@steps] (order: as the spec lists the steps)"
+
+key_quantities:
+  - id: calib_offset
+    why: "How far the toy detector's clock is off: every time measurement of the toy pipeline depends on it, and D1 and D2 both apply to it."
+    figure:
+      kind: viz
+      width: half
+      figure: F2-calib_offset
+      caption: "The calibration offset in nanoseconds, from the toy pipeline's first measurement, with its uncertainty."
+  - id: peak_width
+    why: "A measured number whose expectation is a band that nobody has fixed yet: it stands for every quantity that D3 asks about."
+    figure:
+      kind: viz
+      width: half
+      figure: F2-peak_width
+      caption: "The width of the toy peak, from the first measurement of the toy pipeline."
+  - id: spectrum
+    why: "The one curve the toy pipeline produces: it stands for the quantities that are a shape and not a number."
+    figure:
+      kind: viz
+      width: full
+      figure: F1-spectrum
+      caption: "The toy spectrum of the first measurement against the band the reference allows."
+  - id: sel_eff
+    why: "The share of events the selection keeps: an article already sets its expectation, so it shows how the decisions apply when something is set."
+    figure:
+      kind: ruler
+      width: half
+      axis: "selection efficiency"
+      range: [0.7, 0.9]
+      spans:
+        - {from: 0.78, to: 0.81, text: "toy simulation, three periods"}
+        - {from: 0.76, to: 0.82, text: "toy data, three periods"}
+      caption: "How far apart the periods are in the note: the simulation spans 0.78 to 0.81, the data 0.76 to 0.82."
+      source: "[@toy_note], Table I (the smallest and the largest value of each column)"
+
+topics:
+  measurements: Numbers the toy pipeline measures
+  shapes: Curves, samples and fits
+  bookkeeping: Counts and bookkeeping
+glossary:
+- - quantity
+  - a number or a curve the toy pipeline produces and that viz follows (a parameter of the watch list)
+- - expectation
+  - what a quantity should be, and how far it may stray before it is called unexpected
+- - change rule
+  - how large a change between two runs must be before it counts as real rather than noise
+- - action
+  - what happens when a value is outside its expectation
+- - watch
+  - 'no expectation is set: the value is shown and its trend is followed'
+- - run
+  - one go of the whole pipeline, with one set of settings
+decisions:
+- id: D1
+  title: When does a change between two runs count?
+  what: Every quantity is compared with its value in the previous run. A change counts as real only when it is larger than a limit; below it, it is called
+    noise.
+  propose:
+  - A change counts when it is larger than three times the uncertainty of the value.
+  why: 'Three times the uncertainty is a common limit: a smaller one flags noise as change, a larger one misses real changes.'
+  if_no: Name another limit, for example two times the uncertainty. Nothing is flagged as a change until you do.
+  rule: a change counts when it is larger than three times the value's own uncertainty
+- id: D2
+  title: What happens when a value is outside its expectation?
+  what: When a value leaves the range the expectation allows, viz can only show it, or record it and tell someone, or stop the work.
+  propose:
+  - Tell you on the status page and go on; do not stop the work.
+  why: In a toy pipeline nothing is lost by going on, and the status page keeps the record.
+  if_no: Say what should happen instead, for example to stop the work. Until then a value outside its expectation is only listed.
+  action: tell the user on the status page and go on
+- id: D3
+  title: What should each quantity be?
+  what: 'For the quantities that no article or project document sets, the tool author proposes an expectation: the value of the first measurement, with
+    the tolerance written in the watch list.'
+  propose:
+  - Use the first measurement as the expectation of every quantity listed under this decision.
+  why: The first measurement is the only reference the toy project has.
+  if_no: Name the quantities whose expectation you want to set yourself. They stay as watch until you do.
+  expectation: the value of the first measurement, with the tolerance written in the watch list
+- id: D4
+  title: Are these the right questions?
+  what: 'The toy project follows three questions: does the calibration change improve the calibration offset; does the new spectrum model describe bin 7;
+    is the noise level stable from one iteration to the next. This decision is about the questions, not about a quantity.'
+  propose:
+  - Keep the three questions as they stand.
+  why: Every quantity exists to answer one of them, and every run tests one.
+  if_no: Say which question to change, add or drop. The quantities are not touched until you do.
+  general: true
+parameters:
+  calib_offset:
+    topic: measurements
+    what: how far the toy detector's clock is off, in nanoseconds
+    expectation:
+      by: project
+      file: docs/open-points.md
+      quote: it1, the first measurement, fixed by the test bed author
+    rule: D1
+    action: D2
+  sel_eff:
+    topic: measurements
+    what: the share of events the selection keeps
+    expectation:
+      by: article
+      ref: toy_note
+      where: Table I
+    rule: D1
+    action: D2
+  peak_width:
+    topic: measurements
+    what: how wide the toy spectrum's peak is
+    expectation: D3
+    rule: D1
+    action: D2
+  noise_level:
+    topic: measurements
+    what: how large the random noise of the toy detector is
+    expectation: D3
+    rule: D1
+    action: D2
+  cost_per_event:
+    topic: measurements
+    what: how long the pipeline takes for one event
+    expectation: D3
+    rule: D1
+    action: D2
+  mean_pt:
+    topic: measurements
+    what: the average of the measured quantity over the sample
+    expectation: D3
+    rule: D1
+    action: D2
+    proposal:
+      expectation: the value of the first measurement, with a tolerance of one tenth of the spread of the sample
+  bkg_ratio:
+    topic: measurements
+    what: how much background there is compared with the signal
+    expectation: D3
+    rule: D1
+    action: D2
+  aux_ratio:
+    topic: measurements
+    what: a second ratio the toy pipeline writes, from an extra file
+    expectation: D3
+    rule: D1
+    action: D2
+  repro_probe:
+    topic: measurements
+    what: a number that must come out the same when the pipeline is run twice
+    expectation: D3
+    rule: D1
+    action: D2
+  spectrum:
+    topic: shapes
+    what: 'the toy spectrum: the number of events in each bin'
+    expectation: D3
+    rule: D1
+    action: D2
+  fit_corr:
+    topic: shapes
+    what: how strongly the parameters of the toy fit move together
+    expectation: D3
+    rule: D1
+    action: D2
+  fit_params:
+    topic: shapes
+    what: the numbers the toy fit finds
+    expectation: D3
+    rule: D1
+    action: D2
+  pt_sample:
+    topic: shapes
+    what: the list of measured values, event by event
+    expectation: D3
+    rule: D1
+    action: D2
+  model_pattern:
+    topic: shapes
+    what: a model curve whose leftover difference from the data has a pattern
+    expectation: D3
+    rule: D1
+    action: D2
+  model_noise:
+    topic: shapes
+    what: a model curve whose leftover difference from the data is only noise
+    expectation: D3
+    rule: D1
+    action: D2
+  res.model_pattern.runs_p:
+    topic: shapes
+    what: a test number that says whether the pattern model's leftovers run in streaks
+    expectation: D3
+    rule: D1
+    action: D2
+  raw_events:
+    topic: bookkeeping
+    what: how many events were acquired
+    expectation: watch
+    rule: watch
+    action: watch
+  events_lost:
+    topic: bookkeeping
+    what: how many events disappear between two stages without a cut
+    expectation: D3
+    rule: D1
+    action: D2
+  flagged_runs:
+    topic: bookkeeping
+    what: the runs that quality control flagged
+    expectation: D3
+    rule: D1
+    action: D2
+keeper_confirms:
+- The calibration offset's expectation is the value fixed for the first measurement in the project's list of open points (item U1) [@open_points].
+keeper_open:
+- None in the toy project.

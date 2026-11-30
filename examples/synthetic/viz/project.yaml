@@ -1,0 +1,10 @@
+name: synthetic
+products_root: work
+code_paths:
+- generate.py
+plan_doc: docs/open-points.md
+stages:
+- raw
+- selection
+- measurement
+- fit

@@ -1,0 +1,239 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://viz.invalid/schema/card.schema.json",
+  "title": "viz/out/figures/<id>.json: the card of one figure (plan D7)",
+  "type": "object",
+  "required": [
+    "id",
+    "family",
+    "title",
+    "params_served",
+    "caption",
+    "what_to_look_for",
+    "inputs",
+    "producer",
+    "iteration",
+    "verdicts",
+    "marked",
+    "checks",
+    "links"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]+$"
+    },
+    "family": {
+      "type": "string",
+      "minLength": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "params_served": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "caption": {
+      "type": "string"
+    },
+    "what_to_look_for": {
+      "type": "string"
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "description": "a file the figure was drawn from: cited by sha256, or, for the snapshot of an earlier iteration, by its time-free values_sha256 (step 3, C6)",
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "oneOf": [
+          {"required": ["sha256"]},
+          {"required": ["values_sha256"]}
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "values_sha256": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    },
+    "producer": {
+      "type": "object",
+      "required": [
+        "view",
+        "code_digest",
+        "tools_version",
+        "font"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "view": {
+          "type": "string",
+          "minLength": 1
+        },
+        "code_digest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tools_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "font": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "iteration": {
+      "description": "the iteration the figure is of; null for an F3 figure, which belongs to a probe run",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "verdicts": {
+      "description": "empty in a blind card",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "computed",
+          "eye"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "computed": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "eye": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "verdict",
+                "by",
+                "seen_computed"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "verdict": {
+                  "type": "string"
+                },
+                "by": {
+                  "type": "string"
+                },
+                "seen_computed": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "marked": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "element",
+          "label",
+          "reason"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "element": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "check",
+          "severity",
+          "what",
+          "where"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "check": {
+            "type": "string",
+            "minLength": 1
+          },
+          "severity": {
+            "enum": [
+              "fail",
+              "warn"
+            ]
+          },
+          "what": {
+            "type": "string"
+          },
+          "where": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "links": {
+      "type": "object"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "residuals": {
+      "description": "an F1R figure: the residual statistics and the label of every curve it shows, keyed by parameter id (step 3, C10); absent in a blind card",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["chi2", "ndf", "chi2ndf", "max_pull_signed", "max_pull_element", "max_pull_label", "n_pull_gt3", "runs", "label", "shares"],
+        "properties": {
+          "label": {"enum": ["pattern", "noise", "not classified"]},
+          "runs": {"type": "object"},
+          "shares": {"type": "object"}
+        }
+      }
+    }
+  }
+}

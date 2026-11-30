@@ -1,0 +1,7 @@
+#: name: Table II
+#: description: Events collected by the toy detector in the three run periods, in thousands.
+#: keyword: toy example, made for the viz synthetic example
+period,events_thousands
+1,10
+2,12
+3,11

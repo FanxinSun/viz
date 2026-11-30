@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://viz.invalid/schema/probes.schema.json",
+  "title": "viz/probes.yaml: the scans (probes) a project declares (plan F3, step 3-1)",
+  "type": "array",
+  "items": {"$ref": "#/$defs/probe"},
+  "$defs": {
+    "knobvalue": {"type": ["number", "string"]},
+    "probe": {
+      "type": "object",
+      "required": ["id", "knob", "values", "params", "runner", "timeout_s"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"},
+        "knob": {"description": "the name of the varied quantity, for labels", "type": "string", "minLength": 1},
+        "values": {"description": "the values the knob takes, one run each", "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/knobvalue"}},
+        "current": {"description": "the knob's value in the current configuration (optional); marked in the figure", "$ref": "#/$defs/knobvalue"},
+        "params": {"description": "the parameters computed at every value", "type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "runner": {"description": "the command line of one run: {value} and {out} are substituted, then it is split like a shell would and run without one", "type": "string", "minLength": 1},
+        "timeout_s": {"description": "seconds allowed to one run; required, no default", "type": "number", "exclusiveMinimum": 0}
+      }
+    }
+  }
+}

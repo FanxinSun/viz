@@ -1,0 +1,15 @@
+{% extends "base.html.j2" %}
+{% block body %}
+<h1>The instrument panel — {{ project }} — iteration {{ iteration }}</h1>
+<p>Every parameter of the watch list, one small trend each, against its expectation: the verdict of each point is its marker and its word. <a href="{{ panel_page }}">The figure page</a> has the numbers behind the picture.</p>
+<figure>
+<img src="{{ panel_png }}" alt="{{ panel_alt }}">
+<figcaption>{{ panel_alt }}</figcaption>
+</figure>
+<h2>One trend per parameter</h2>
+<ul class="panel-grid">
+{% for p in params %}
+<li><a href="{{ p.page }}"><img src="{{ p.png }}" alt="{{ p.alt }}" loading="lazy"><span><code>{{ p.id }}</code></span></a></li>
+{% endfor %}
+</ul>
+{% endblock %}

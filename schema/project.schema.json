@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://viz.invalid/schema/project.schema.json",
+  "title": "viz/project.yaml (optional)",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "name": {"type": "string", "minLength": 1},
+    "products_root": {"type": "string", "minLength": 1},
+    "code_paths": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "local_modules": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "stages": {"description": "the ordered stage names of the data flow (sub-plan 2-4)", "type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "history_formats": {
+      "description": "the file types of a figure that `viz iter close` keeps under viz/out/history/<id>/figures/ (step 3, C8); default png, csv, json, txt",
+      "type": "array", "uniqueItems": true, "minItems": 1, "items": {"enum": ["png", "pdf", "csv", "json", "txt"]}
+    },
+    "plan_doc": {
+      "description": "the project's own plan document, read only: its open points (lines `- **U<n>** ...` not marked Closed or Retired) become automatic blockers (step 3, D18)",
+      "type": "string", "minLength": 1
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://viz.invalid/schema/products.schema.json",
+  "title": "viz/products.yaml: the data products of every stage",
+  "type": "array",
+  "items": {"$ref": "#/$defs/product"},
+  "$defs": {
+    "product": {
+      "type": "object",
+      "required": ["id", "stage", "role", "path"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+$"},
+        "stage": {"type": "string", "minLength": 1},
+        "produced_by": {"type": ["string", "null"]},
+        "role": {"enum": ["input", "product"]},
+        "path": {"type": "string", "minLength": 1},
+        "many": {"type": "boolean"},
+        "format": {"enum": ["json", "csv", "tsv", "npz", "text", "any"]},
+        "expected": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "exists": {"type": "boolean"},
+            "rows": {"type": ["integer", "null"], "minimum": 0},
+            "columns": {"type": ["array", "null"], "items": {"type": "string"}}
+          }
+        },
+        "count": {"description": "dotted path in the product's properties to the number of events it holds, e.g. data.events or rows", "type": "string", "minLength": 1},
+        "removed": {"description": "dotted path to the number a cut stage removes, e.g. data.removed", "type": "string", "minLength": 1},
+        "consumed_by": {
+          "description": "the steps that need this product (an input): an automatic blocker for a product that cannot be read blocks them (C31)",
+          "type": "array", "items": {"type": "string", "minLength": 1}
+        },
+        "sealed": {
+          "description": "a blinded product (C37): viz never opens it until the step is closed in the steps ledger",
+          "type": "object", "required": ["until_step"], "additionalProperties": false,
+          "properties": {"until_step": {"type": "string", "minLength": 1}}
+        },
+        "note": {"type": ["string", "null"]}
+      }
+    }
+  }
+}

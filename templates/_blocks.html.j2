@@ -1,0 +1,57 @@
+{# The blocks of vizkit/doc.py as HTML: what status.html shows is what STATUS.md says, because both are made from the same blocks. #}
+{% macro bullets(b) -%}
+<{{ "ol" if b.ordered else "ul" }}>
+{% for it in b["items"] %}
+{% if it is string %}
+<li>{{ it|inline }}</li>
+{% else %}
+<li>{{ it.text|inline }}{% for child in it.get("children", []) %}{{ block(child) }}{% endfor %}</li>
+{% endif %}
+{% endfor %}
+</{{ "ol" if b.ordered else "ul" }}>
+{%- endmacro %}
+
+{% macro block(b) -%}
+{% if b.type == "heading" %}
+<h{{ b.level }}>{{ b.text|inline }}</h{{ b.level }}>
+{% elif b.type == "para" %}
+<p>{{ b.text|inline }}</p>
+{% elif b.type == "bullets" %}
+{{ bullets(b) }}
+{% elif b.type == "table" %}
+<div class="table-wrap">
+<table>
+<thead>
+<tr>{% for h in b.header %}<th scope="col">{{ h|inline }}</th>{% endfor %}</tr>
+</thead>
+<tbody>
+{% for row in b.rows %}
+<tr>{% for c in row %}{% if loop.first %}<th scope="row">{{ c|inline }}</th>{% else %}<td>{{ c|inline }}</td>{% endif %}{% endfor %}</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% elif b.type == "image" %}
+<figure>
+{% if b.href %}<a href="{{ b.href }}"><img src="{{ b.src }}" alt="{{ b.alt }}"></a>{% else %}<img src="{{ b.src }}" alt="{{ b.alt }}">{% endif %}
+</figure>
+{% elif b.type == "raw" %}
+{% if b.lines and b.lines[0].startswith("- ") %}
+<ul>
+{% for ln in b.lines %}
+<li>{{ (ln[2:] if ln.startswith("- ") else ln)|inline }}</li>
+{% endfor %}
+</ul>
+{% else %}
+{% for ln in b.lines %}
+<p>{{ ln|inline }}</p>
+{% endfor %}
+{% endif %}
+{% endif %}
+{%- endmacro %}
+
+{% macro render(blocks) -%}
+{% for b in blocks %}
+{{ block(b) }}
+{% endfor %}
+{%- endmacro %}

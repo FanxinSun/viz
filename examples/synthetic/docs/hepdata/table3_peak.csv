@@ -1,0 +1,7 @@
+#: name: Table III
+#: description: Position and width of the toy peak in each run period, with their errors (low, high).
+#: keyword: toy example, made for the viz synthetic example
+period,position,position_dlow,position_dhigh,width,width_dlow,width_dhigh
+1,5.0,0.04,0.05,1.0,0.03,0.03
+2,5.1,0.05,0.05,1.05,0.04,0.05
+3,4.95,0.04,0.04,0.98,0.03,0.04

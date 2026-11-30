@@ -1,0 +1,22 @@
+# The questions ledger the synthetic project ships with (step 3). Evidence names iterations and parameters of the five-and-one iterations.
+- id: Q1
+  question: does the calibration change improve calib_offset?
+  state: answered
+  evidence:
+    iterations:
+    - it2
+  opened: 2026-10-23
+  closed: 2026-10-30
+- id: Q2
+  question: does the new spectrum model describe bin 7?
+  state: under_test
+  evidence:
+    params:
+    - spectrum
+    iterations:
+    - it4
+  opened: 2026-11-05
+- id: Q3
+  question: is the noise level stable from one iteration to the next?
+  state: open
+  opened: 2026-11-06

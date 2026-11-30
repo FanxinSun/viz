@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://viz.invalid/schema/eye.schema.json",
+  "title": "viz/ledger/eye.yaml: verdicts given by looking",
+  "type": "array",
+  "items": {"$ref": "#/$defs/eye"},
+  "$defs": {
+    "verdict": {"enum": ["as_expected", "improved", "worse", "unexpected", "unchanged", "watch", "unknown"]},
+    "eye": {
+      "type": "object",
+      "required": ["param", "iteration", "verdict", "by", "seen_computed", "figure", "note", "at"],
+      "additionalProperties": false,
+      "properties": {
+        "param": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+$"},
+        "iteration": {"type": "string", "minLength": 1},
+        "verdict": {"$ref": "#/$defs/verdict"},
+        "by": {"type": "string", "minLength": 1},
+        "seen_computed": {"type": "boolean"},
+        "figure": {"type": ["string", "null"]},
+        "note": {"type": ["string", "null"]},
+        "at": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}

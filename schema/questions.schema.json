@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://viz.invalid/schema/questions.schema.json",
+  "title": "viz/ledger/questions.yaml: the investigation's questions and their states (plan section 2); a ledger of states, never an ordering",
+  "type": "array",
+  "items": {"$ref": "#/$defs/question"},
+  "$defs": {
+    "text": {"type": ["string", "null"]},
+    "question": {
+      "type": "object",
+      "required": ["id", "question", "state"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"},
+        "question": {"type": "string", "minLength": 1},
+        "state": {"enum": ["open", "under_test", "supported", "refuted", "parked", "answered"]},
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "params": {"type": "array", "items": {"type": "string"}},
+            "iterations": {"type": "array", "items": {"type": "string"}},
+            "figures": {"type": "array", "items": {"type": "string"}}
+          }
+        },
+        "opened": {"$ref": "#/$defs/text"},
+        "closed": {"$ref": "#/$defs/text"},
+        "note": {"$ref": "#/$defs/text"}
+      }
+    }
+  }
+}

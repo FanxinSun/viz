@@ -1,0 +1,237 @@
+# The ground truth of the planted cases: verdict / reason code of every parameter at every iteration (19 x 6 = 114 cells:
+# the 80 of step 1, the 15 of the three parameters added in step 2, and the 19 of the sixth iteration added in step 3).
+# The acceptance test (tests/test_synthetic.py) runs the six iterations through bin/viz and compares every cell, the
+# residual labels, the marks of the figure cards and the Attention lists below; step 3 adds the blocker board at it6 and the shape
+# of the probe's scan (the last two blocks of this file).
+# These cells are the manager's, transcribed from sub-plans 1-7, 2-8 and 3-5; nothing here is changed to make a test pass.
+verdicts:
+  calib_offset:
+    it1: as_expected / within_first
+    it2: improved / closer
+    it3: as_expected / within_no_change
+    it4: as_expected / within_no_change
+    it5: as_expected / within_no_change
+    it6: as_expected / within_no_change
+  sel_eff:
+    it1: as_expected / within_first
+    it2: as_expected / within_no_change
+    it3: worse / farther
+    it4: as_expected / within_no_change
+    it5: as_expected / within_no_change
+    it6: as_expected / within_no_change
+  peak_width:
+    it1: as_expected / within_first
+    it2: unexpected / side_effect
+    it3: as_expected / within_no_change
+    it4: as_expected / within_no_change
+    it5: as_expected / within_no_change
+    it6: as_expected / within_no_change
+  noise_level:
+    it1: as_expected / within_first
+    it2: as_expected / within_no_change
+    it3: as_expected / within_no_change
+    it4: as_expected / within_no_change
+    it5: as_expected / within_no_change
+    it6: unknown / extract_failed
+  cost_per_event:
+    it1: watch / first_value_direction
+    it2: improved / better_direction
+    it3: unchanged / no_significant_change
+    it4: unchanged / no_significant_change
+    it5: unchanged / no_significant_change
+    it6: unchanged / no_significant_change
+  raw_events:
+    it1: watch / no_expectation
+    it2: watch / no_expectation
+    it3: watch / no_expectation
+    it4: watch / no_expectation
+    it5: watch / no_expectation
+    it6: watch / no_expectation
+  mean_pt:
+    it1: watch / no_significance_rule
+    it2: watch / no_significance_rule
+    it3: watch / no_significance_rule
+    it4: watch / no_significance_rule
+    it5: watch / no_significance_rule
+    it6: watch / no_significance_rule
+  bkg_ratio:
+    it1: unexpected / outside_at_first
+    it2: unchanged / outside_no_change
+    it3: unchanged / outside_no_change
+    it4: unchanged / outside_no_change
+    it5: unchanged / outside_no_change
+    it6: unchanged / outside_no_change
+  spectrum:
+    it1: as_expected / within_first
+    it2: as_expected / within_no_change
+    it3: as_expected / within_no_change
+    it4: unexpected / left_expectation
+    it5: unchanged / outside_no_change
+    it6: unchanged / outside_no_change
+  fit_corr:
+    it1: as_expected / within_first
+    it2: as_expected / within_no_change
+    it3: as_expected / within_no_change
+    it4: unexpected / left_expectation
+    it5: unchanged / outside_no_change
+    it6: unchanged / outside_no_change
+  fit_params:
+    it1: as_expected / within_first
+    it2: as_expected / within_no_change
+    it3: as_expected / within_no_change
+    it4: as_expected / within_no_change
+    it5: as_expected / within_no_change
+    it6: as_expected / within_no_change
+  pt_sample:
+    it1: as_expected / within_first
+    it2: as_expected / within_no_change
+    it3: as_expected / within_no_change
+    it4: as_expected / within_no_change
+    it5: as_expected / within_no_change
+    it6: as_expected / within_no_change
+  events_lost:
+    it1: as_expected / within_first
+    it2: as_expected / within_no_change
+    it3: unexpected / side_effect
+    it4: improved / closer
+    it5: as_expected / within_no_change
+    it6: as_expected / within_no_change
+  aux_ratio:
+    it1: as_expected / within_first
+    it2: as_expected / within_no_change
+    it3: unknown / extract_failed
+    it4: as_expected / within_no_change
+    it5: as_expected / within_no_change
+    it6: as_expected / within_no_change
+  flagged_runs:
+    it1: as_expected / within_first
+    it2: as_expected / within_no_change
+    it3: as_expected / within_no_change
+    it4: as_expected / within_moved
+    it5: as_expected / within_no_change
+    it6: as_expected / within_no_change
+  repro_probe:
+    it1: as_expected / within_first
+    it2: as_expected / within_no_change
+    it3: as_expected / within_no_change
+    it4: as_expected / within_no_change
+    it5: unexpected / non_reproducible
+    it6: as_expected / within_no_change
+  # step 2 (sub-plan 2-8)
+  model_pattern:
+    it1: as_expected / within_first
+    it2: as_expected / within_no_change
+    it3: as_expected / within_no_change
+    it4: as_expected / within_no_change
+    it5: as_expected / within_no_change
+    it6: as_expected / within_no_change
+  model_noise:
+    it1: as_expected / within_first
+    it2: as_expected / within_no_change
+    it3: as_expected / within_no_change
+    it4: as_expected / within_no_change
+    it5: as_expected / within_no_change
+    it6: as_expected / within_no_change
+  res.model_pattern.runs_p:
+    it1: unexpected / outside_at_first
+    it2: unchanged / outside_no_change
+    it3: unchanged / outside_no_change
+    it4: unchanged / outside_no_change
+    it5: unchanged / outside_no_change
+    it6: unchanged / outside_no_change
+
+# The one cell of the table that carries a note: at it2, noise_level is computed as_expected, and the eye (recorded
+# before the second build of it2) says worse, so the scorecard must report a disagreement there and nowhere else.
+eye_disagreements:
+  - {param: noise_level, iteration: it2}
+
+# Step 2 (sub-plan 2-8). The label of the residuals of each curve, at every iteration.
+residual_labels:
+  model_pattern: pattern
+  model_noise: noise
+
+# What the cards of the F1 and F0 figures mark (card["marked"], by figure and iteration; the element is a bin index, a matrix
+# cell [row,col], or a stage name; reason_has is a text the mark's reason must contain: the number of events lost). An F1 or
+# F0 figure that is not listed for an iteration has no mark there. (The F2 trend figures mark iterations instead: the cells
+# of the table above whose verdict is unknown, and the eye disagreements; those follow from the cells and are not repeated.)
+marks:
+  it3:
+    F0-flow: [{element: selection, label: lost, reason_has: "120"}]
+  it4:
+    F1-spectrum: [{element: "7", label: outside}]
+    F1-fit_corr: [{element: "[0,1]", label: outside}]
+  it5:
+    F1-spectrum: [{element: "7", label: outside}]
+    F1-fit_corr: [{element: "[0,1]", label: outside}]
+
+# The Attention list of the scorecard (ids in rank order), where sub-plan 2-8 states it; "since" is the iteration since which
+# a still-outside parameter has been outside.
+attention:
+  it3:
+    - {param: events_lost}
+    - {param: sel_eff}
+    - {param: aux_ratio}
+    - {param: bkg_ratio, since: it1}
+    - {param: res.model_pattern.runs_p, since: it1}
+  it5:
+    - {param: repro_probe}
+    - {param: bkg_ratio, since: it1}
+    - {param: spectrum, since: it4}
+    - {param: fit_corr, since: it4}
+    - {param: res.model_pattern.runs_p, since: it1}
+
+# Step 3 (sub-plan 3-5). The sixth iteration, it6 ("a corrupted noise product"): it5's config plus nan_noise: true, generated under
+# SYNTH_HIDDEN_STATE=1 as it5 was, no targets. noise_level is NaN: the check non_finite fails, so its build exits 3 (the builds of the six
+# iterations exit 0, 0 (it2 is built twice), 2, 0, 0, 3), noise_level is unknown / extract_failed, and no row is unexpected.
+# The cells of it6 are in the table above.
+
+# The blocker board of STATUS.md and status.json at it6 (sub-plan 4-0, C12 to C17; it replaces the six rows of step 3), in board order: the
+# user's blockers first, then the oldest first, ties broken by kind and then by id, with VIZ_NOW = 2026-11-11T09:00:00. `shown_with` is what the
+# row says besides: where its age comes from (the date the cause carries, or "first seen"), the plan point a declared blocker tracks, the note
+# a decision asked carries when its cause has gone. A decision asked of the user stays open until it is resolved by hand (C12), so the four
+# unexpected results and the eye disagreement are still on the board at it6. There is no blocker for U2 (B2 tracks it), and none for
+# peak_width, events_lost or repro_probe (they have on_unexpected). The unexpected and eye blockers are 0 days old because the whole
+# synthetic run happens on VIZ_NOW's day.
+blocker_board:
+  it6:
+    - {id: auto-open-point-U4, kind: user_decision, owner: user, age_days: 7, shown_with: "dated in the plan document"}
+    - {id: auto-step-s4-blocked, kind: approval_compute, owner: user, age_days: 5, shown_with: "from s4's status_since"}
+    - {id: B2, kind: user_decision, owner: user, age_days: 3, shown_with: "plan point U2", blocks_step: s5}
+    - {id: auto-open-point-U5, kind: user_decision, owner: user, age_days: 0, shown_with: "first seen"}
+    - {id: auto-unexpected-bkg_ratio-it1, kind: user_decision, owner: user, age_days: 0, shown_with: "no longer seen since it2"}
+    - {id: auto-unexpected-fit_corr-it4, kind: user_decision, owner: user, age_days: 0, shown_with: "no longer seen since it5"}
+    - {id: auto-unexpected-res.model_pattern.runs_p-it1, kind: user_decision, owner: user, age_days: 0, shown_with: "no longer seen since it2"}
+    - {id: auto-unexpected-spectrum-it4, kind: user_decision, owner: user, age_days: 0, shown_with: "no longer seen since it5"}
+    - {id: B1, kind: external_access, owner: external, age_days: 10, shown_with: ""}
+    - {id: auto-step-s3-sent_back, kind: technical, owner: agent, age_days: 4, shown_with: "from s3's status_since"}
+    - {id: auto-check-non_finite-parameter-noise_level, kind: technical, owner: agent, age_days: 0, shown_with: ""}
+    - {id: auto-eye-noise_level-it2, kind: technical, owner: agent, age_days: 0, shown_with: "no longer seen since it3"}
+
+# What STATUS.md also shows at it6, after the probe (sub-plan 4-0): the question under test is the open iteration's (Q3, under_test, with it6 in
+# its evidence; Q2 also under test); the newest build of it6 in words; the next decisions asked of the user are rows 1 to 8 of the board in
+# that order; what cannot be judged now; the open eye disagreement; the compute total with s2's overrun named; the probe run since.
+status_lines:
+  it6:
+    question_under_test: {id: Q3, state: under_test, evidence_iterations: [it6]}
+    also_under_test: [Q2]
+    build: {exit: 3, failing: [non_finite on parameter noise_level], unknown: [noise_level]}
+    decisions_for_user: [auto-open-point-U4, auto-step-s4-blocked, B2, auto-open-point-U5, auto-unexpected-bkg_ratio-it1, auto-unexpected-fit_corr-it4, auto-unexpected-res.model_pattern.runs_p-it1, auto-unexpected-spectrum-it4]
+    cannot_be_judged: [{param: noise_level, verdict: unknown, reason: extract_failed}]
+    eye_disagreements_open: [{param: noise_level, iteration: it2, eye: worse, computed: as_expected}]
+    compute: {used_s: 1200, approved_s: 1200, over: [{step: s2, used_s: 900, approved_s: 600, over_s: 300}]}
+    probes_run: [{id: cut_scan, values: 5, outside: ["1.5"]}]
+
+# The shape of the probe cut_scan (viz probe run cut_scan --yes): sel_eff falls strictly as the knob rises, is inside its expectation at
+# 0.5, 0.8 and 1.0 and outside at 1.5; 1.2 is the executor's choice (inside, d = 0.86: see the README); events_lost is 0 at every value.
+# The F3 card marks the knob values where a parameter is outside its expectation.
+probes:
+  cut_scan:
+    knob: cut
+    values: [0.5, 0.8, 1.0, 1.2, 1.5]
+    sel_eff:
+      trend: strictly_decreasing
+      within: {"0.5": true, "0.8": true, "1.0": true, "1.2": true, "1.5": false}
+    events_lost:
+      value: 0
+      within: {"0.5": true, "0.8": true, "1.0": true, "1.2": true, "1.5": true}
+    marked: ["1.5"]

@@ -1,0 +1,3 @@
+docs/KICKOFF.md	the order of work: eleven steps, one page
+docs/ADOPTING.md	one item per step: how each is done, with the standing rules
+docs/HOWTO-agents.md	the manual for after the adoption

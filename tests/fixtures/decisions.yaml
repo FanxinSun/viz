@@ -1,0 +1,189 @@
+# viz/decisions.yaml of the synthetic project: the SAMPLE decisions file of step 6-0-4 (viz decisions build -> viz/out/decisions.pdf).
+# The words are the tool author's, for a toy project; no real decision is in it. A real project's own session writes its file in its own words.
+date: '2026-11-24'
+title: 'The synthetic project: what you decide'
+about: 'The synthetic project is a toy. It is a made-up pipeline that acquires events, selects them and measures a few numbers and one spectrum, and it
+  exists to test the tools of viz against a known answer. This page is a SAMPLE of the decisions page: its words are the tool author''s, for a toy, and
+  nothing on it is a real decision.'
+topics:
+  measurements: Numbers the toy pipeline measures
+  shapes: Curves, samples and fits
+  bookkeeping: Counts and bookkeeping
+glossary:
+- - quantity
+  - a number or a curve the toy pipeline produces and that viz follows (a parameter of the watch list)
+- - expectation
+  - what a quantity should be, and how far it may stray before it is called unexpected
+- - change rule
+  - how large a change between two runs must be before it counts as real rather than noise
+- - action
+  - what happens when a value is outside its expectation
+- - watch
+  - 'no expectation is set: the value is shown and its trend is followed'
+- - run
+  - one go of the whole pipeline, with one set of settings
+- - plan keeper
+  - the person or session that keeps the project's own plan and confirms what its documents say
+decisions:
+- id: D1
+  title: When does a change between two runs count?
+  what: Every quantity is compared with its value in the previous run. A change counts as real only when it is larger than a limit; below it, it is called
+    noise.
+  propose:
+  - A change counts when it is larger than three times the uncertainty of the value.
+  why: 'Three times the uncertainty is a common limit: a smaller one flags noise as change, a larger one misses real changes.'
+  if_no: Name another limit, for example two times the uncertainty. Nothing is flagged as a change until you do.
+  rule: a change counts when it is larger than three times the value's own uncertainty
+- id: D2
+  title: What happens when a value is outside its expectation?
+  what: When a value leaves the range the expectation allows, viz can only show it, or record it and tell someone, or stop the work.
+  propose:
+  - Tell you on the status page and go on; do not stop the work.
+  why: In a toy pipeline nothing is lost by going on, and the status page keeps the record.
+  if_no: Say what should happen instead, for example to stop the work. Until then a value outside its expectation is only listed.
+  action: tell the user on the status page and go on
+- id: D3
+  title: What should each quantity be?
+  what: 'For the quantities that no article or project document sets, the tool author proposes an expectation: the value of the first measurement, with
+    the tolerance written in the watch list.'
+  propose:
+  - Use the first measurement as the expectation of every quantity listed under this decision.
+  why: The first measurement is the only reference the toy project has.
+  if_no: Name the quantities whose expectation you want to set yourself. They stay as watch until you do.
+  expectation: the value of the first measurement, with the tolerance written in the watch list
+- id: D4
+  title: Are these the right questions?
+  what: 'The toy project follows three questions: does the calibration change improve the calibration offset; does the new spectrum model describe bin 7; is the
+    noise level stable from one iteration to the next. This decision is about the questions, not about a quantity.'
+  propose:
+  - Keep the three questions as they stand.
+  why: Every quantity exists to answer one of them, and every run tests one.
+  if_no: Say which question to change, add or drop. The quantities are not touched until you do.
+  general: true
+parameters:
+  calib_offset:
+    topic: measurements
+    what: how far the toy detector's clock is off, in nanoseconds
+    expectation:
+      by: project
+      file: docs/open-points.md
+      quote: it1, the first measurement, fixed by the test bed author
+    rule: D1
+    action: D2
+  sel_eff:
+    topic: measurements
+    what: the share of events the selection keeps
+    expectation:
+      by: article
+      article: the toy reference note
+      where: Table I
+    rule: D1
+    action: D2
+  peak_width:
+    topic: measurements
+    what: how wide the toy spectrum's peak is
+    expectation: D3
+    rule: D1
+    action: D2
+  noise_level:
+    topic: measurements
+    what: how large the random noise of the toy detector is
+    expectation: D3
+    rule: D1
+    action: D2
+  cost_per_event:
+    topic: measurements
+    what: how long the pipeline takes for one event
+    expectation: D3
+    rule: D1
+    action: D2
+  mean_pt:
+    topic: measurements
+    what: the average of the measured quantity over the sample
+    expectation: D3
+    rule: D1
+    action: D2
+    proposal:
+      expectation: the value of the first measurement, with a tolerance of one tenth of the spread of the sample
+  bkg_ratio:
+    topic: measurements
+    what: how much background there is compared with the signal
+    expectation: D3
+    rule: D1
+    action: D2
+  aux_ratio:
+    topic: measurements
+    what: a second ratio the toy pipeline writes, from an extra file
+    expectation: D3
+    rule: D1
+    action: D2
+  repro_probe:
+    topic: measurements
+    what: a number that must come out the same when the pipeline is run twice
+    expectation: D3
+    rule: D1
+    action: D2
+  spectrum:
+    topic: shapes
+    what: 'the toy spectrum: the number of events in each bin'
+    expectation: D3
+    rule: D1
+    action: D2
+  fit_corr:
+    topic: shapes
+    what: how strongly the parameters of the toy fit move together
+    expectation: D3
+    rule: D1
+    action: D2
+  fit_params:
+    topic: shapes
+    what: the numbers the toy fit finds
+    expectation: D3
+    rule: D1
+    action: D2
+  pt_sample:
+    topic: shapes
+    what: the list of measured values, event by event
+    expectation: D3
+    rule: D1
+    action: D2
+  model_pattern:
+    topic: shapes
+    what: a model curve whose leftover difference from the data has a pattern
+    expectation: D3
+    rule: D1
+    action: D2
+  model_noise:
+    topic: shapes
+    what: a model curve whose leftover difference from the data is only noise
+    expectation: D3
+    rule: D1
+    action: D2
+  res.model_pattern.runs_p:
+    topic: shapes
+    what: a test number that says whether the pattern model's leftovers run in streaks
+    expectation: D3
+    rule: D1
+    action: D2
+  raw_events:
+    topic: bookkeeping
+    what: how many events were acquired
+    expectation: watch
+    rule: watch
+    action: watch
+  events_lost:
+    topic: bookkeeping
+    what: how many events disappear between two stages without a cut
+    expectation: D3
+    rule: D1
+    action: D2
+  flagged_runs:
+    topic: bookkeeping
+    what: the runs that quality control flagged
+    expectation: D3
+    rule: D1
+    action: D2
+keeper_confirms:
+- The calibration offset's expectation is the value fixed for the first measurement in the project's list of open points (item U1).
+keeper_open:
+- None in the toy project.

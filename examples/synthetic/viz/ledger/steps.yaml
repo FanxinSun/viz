@@ -1,0 +1,57 @@
+# The steps ledger the synthetic project ships with (step 3): states, no ordering. Dates are fixed against VIZ_NOW=2026-11-11T09:00:00.
+- id: s0
+  title: acquire the raw events
+  status: closed
+  status_since: 2026-10-22
+  opened: 2026-10-21
+  closed: 2026-10-22
+  passes: 1
+  products_written:
+  - raw
+- id: s1
+  title: select the events and write the cutflow
+  status: closed
+  status_since: 2026-10-30
+  opened: 2026-10-23
+  closed: 2026-10-30
+  passes: 2
+  compute_s:
+    approved: 600
+    used: 300
+  products_written:
+  - cutflow
+  - skim
+- id: s2
+  title: measure the scalars and the spectrum
+  status: closed
+  status_since: 2026-11-04
+  opened: 2026-10-31
+  closed: 2026-11-04
+  passes: 1
+  compute_s:
+    approved: 600
+    used: 900
+  products_written:
+  - scalars
+  - spectrum
+- id: s3
+  title: fit the model and its correlations
+  status: sent_back
+  status_since: 2026-11-07
+  opened: 2026-11-05
+  notes:
+  - 'sent back: the fit needs another look'
+- id: s4
+  title: run the large-statistics sample
+  status: blocked
+  status_since: 2026-11-06
+  notes:
+  - kind=approval_compute owner=user
+- id: s5
+  title: measure again with the new spectrum model
+  status: open
+  status_since: 2026-11-09
+  opened: 2026-11-09
+- id: s6
+  title: write up the loop
+  status: planned

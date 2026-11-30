@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# viz: runs vizkit from the repository this wrapper lives in (symlinks followed), whatever the current directory.
+# Isolated (-I, step 6-1-1): no current directory, no script directory and no PYTHON* variable reaches sys.path, so a
+# project's or a download's stray modules are never imported. Two trusted paths are added: this repository, first, and
+# the user's site-packages (scipy and matplotlib are there), last, so that the standard library and the system packages
+# win any clash of names. The interpreter is /usr/bin/python3, or the one that VIZ_PYTHON names (step 6-6-3, R8.6); a Python older than 3.13
+# ends with exit 1 and a line on standard error, before vizkit is imported.
+set -euo pipefail
+self="$(readlink -f "${BASH_SOURCE[0]}")"
+root="$(dirname "$(dirname "$self")")"
+exec "${VIZ_PYTHON:-/usr/bin/python3}" -I -c 'import runpy, site, sys
+if sys.version_info < (3, 13): sys.exit("viz: " + sys.executable + " is Python " + sys.version.split()[0] + "; viz needs 3.13 or later: set VIZ_PYTHON to a newer python3")
+sys.path.insert(0, sys.argv.pop(1))
+sys.path.append(site.getusersitepackages())
+runpy.run_module("vizkit", run_name="__main__", alter_sys=True)' "$root" "$@"

@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://viz.invalid/schema/snapshot.schema.json",
+  "title": "viz/out/snapshots/<iteration>.json: every parameter's value for one iteration (append-only once closed)",
+  "type": "object",
+  "required": ["iteration", "built_at", "tools_version", "project", "config_digest", "code_digest", "inputs", "parameters"],
+  "additionalProperties": false,
+  "properties": {
+    "iteration": {"type": "string", "minLength": 1},
+    "built_at": {"type": "string", "minLength": 1},
+    "tools_version": {"type": "string", "minLength": 1},
+    "project": {"type": "string", "minLength": 1},
+    "config_digest": {"type": ["string", "null"]},
+    "code_digest": {"type": ["string", "null"]},
+    "inputs": {"type": "object", "additionalProperties": {"type": ["string", "null"]}},
+    "sealed": {
+      "description": "the products that were sealed when the build ran, with the step whose closing lifts the seal (step 5-6, C37); absent when none was",
+      "type": "object", "additionalProperties": {"type": "string", "minLength": 1}
+    },
+    "product_hashes": {
+      "description": "the sha256 of every declared product when the build ran (step 3, C8); absent in snapshots of earlier builds",
+      "type": "object", "additionalProperties": {"type": ["string", "null"]}
+    },
+    "values_sha256": {
+      "description": "the sha256 of this snapshot's canonical JSON without any time field and without this field (step 3, C6)",
+      "type": "string", "pattern": "^[0-9a-f]{64}$"
+    },
+    "parameters": {
+      "type": "object",
+      "additionalProperties": {"$ref": "#/$defs/parameter"}
+    }
+  },
+  "$defs": {
+    "distance": {
+      "description": "a non-negative number, or the string inf",
+      "oneOf": [{"type": "number", "minimum": 0}, {"const": "inf"}, {"type": "null"}]
+    },
+    "change": {
+      "type": "object",
+      "required": ["significant", "statistic", "stat_kind", "direction"],
+      "additionalProperties": false,
+      "properties": {
+        "significant": {"type": "boolean"},
+        "statistic": {"oneOf": [{"type": "number"}, {"const": "inf"}, {"const": "-inf"}]},
+        "stat_kind": {"type": "string"},
+        "direction": {"enum": [-1, 0, 1, null]}
+      }
+    },
+    "eye": {
+      "type": "object",
+      "required": ["verdict", "by", "seen_computed", "figure", "note", "at"],
+      "additionalProperties": false,
+      "properties": {
+        "verdict": {"enum": ["as_expected", "improved", "worse", "unexpected", "unchanged", "watch", "unknown"]},
+        "by": {"type": "string"},
+        "seen_computed": {"type": "boolean"},
+        "figure": {"type": ["string", "null"]},
+        "note": {"type": ["string", "null"]},
+        "at": {"type": "string"}
+      }
+    },
+    "parameter": {
+      "type": "object",
+      "required": ["form", "value", "within", "d", "verdict", "reason", "detail", "change", "prev_iteration", "eye"],
+      "additionalProperties": false,
+      "properties": {
+        "form": {"type": "string"},
+        "value": {"type": ["object", "null"]},
+        "within": {"type": ["boolean", "null"]},
+        "d": {"$ref": "#/$defs/distance"},
+        "verdict": {"enum": ["as_expected", "improved", "worse", "unexpected", "unchanged", "watch", "unknown"]},
+        "reason": {"type": "string"},
+        "detail": {"type": "string"},
+        "change": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/change"}]},
+        "prev_iteration": {"type": ["string", "null"]},
+        "eye": {"type": "array", "items": {"$ref": "#/$defs/eye"}},
+        "residuals": {"description": "the residual statistics of a curve with a residuals block (sub-plan 2-2)", "type": ["object", "null"]}
+      }
+    }
+  }
+}

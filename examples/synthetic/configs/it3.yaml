@@ -1,0 +1,18 @@
+# configuration of one iteration of the toy pipeline (see ../README.md)
+n_events: 5000
+raw_seed: 7
+sample_seed: 21
+selection_efficiency: 0.77
+sel_eff_unc: 0.003
+drop_bug_events: 120
+write_aux: false
+calib_offset: {value: 0.12, unc: 0.05}
+peak_width: {value: 10.61, unc: 0.05}
+noise_level: {value: 4.98, unc: 0.10}
+cost_per_event: {value: 1.50, unc: 0.0}
+bkg_ratio: {value: 0.299, unc: 0.010}
+spectrum: {jitter: 0.003, jitter_seed: 3, rel_unc: 0.01, bump_bin: null, bump_factor: 1.0}
+fit: {model: gauss+poly, params: [1.0, 2.0, 0.5], errors: [0.05, 0.10, 0.02], rho12: 0.5}
+aux: {value: 1.0, unc: 0.02}
+flagged_runs: [104]
+probe: {value: 3.0, unc: 0.01}

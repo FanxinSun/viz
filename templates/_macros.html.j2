@@ -1,0 +1,31 @@
+{# A verdict is a word with a marker; the colour is only a border and the marker's colour. #}
+{% macro chip(verdict, within=None) -%}
+{% set key = verdict_key(verdict, within) -%}
+<span class="v v-{{ key }}"><span class="m" aria-hidden="true">{{ verdict_marker(key) }}</span>{{ verdict_label(key) }}</span>
+{%- endmacro %}
+
+{% macro table(header, rows, caption=None, first_is_header=True, markup=True) -%}
+<div class="table-wrap">
+<table>
+{% if caption %}
+<caption>{{ caption }}</caption>
+{% endif %}
+<thead>
+<tr>{% for h in header %}<th scope="col">{% if markup %}{{ h|inline }}{% else %}{{ h }}{% endif %}</th>{% endfor %}</tr>
+</thead>
+<tbody>
+{% for row in rows %}
+<tr>{% for c in row %}{% if loop.first and first_is_header %}<th scope="row">{% if markup %}{{ c|inline }}{% else %}{{ c }}{% endif %}</th>{% else %}<td>{% if markup %}{{ c|inline }}{% else %}{{ c }}{% endif %}</td>{% endif %}{% endfor %}</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{%- endmacro %}
+
+{% macro thumbs(figures) -%}
+<ul class="thumbs">
+{% for f in figures %}
+<li><a href="{{ f.page }}"><img src="{{ f.png }}" alt="{{ f.alt }}" loading="lazy"><span>{{ f.id }}</span></a></li>
+{% endfor %}
+</ul>
+{%- endmacro %}

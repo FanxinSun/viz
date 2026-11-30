@@ -1,0 +1,58 @@
+{% extends "base.html.j2" %}
+{% import "_macros.html.j2" as m %}
+{% block body %}
+<h1>{{ card.id }} — {{ card.title }}</h1>
+<figure>
+<img src="{{ files.png }}" alt="{{ card.caption or card.title }}">
+<figcaption>{{ card.caption }}</figcaption>
+</figure>
+{% if card.what_to_look_for %}
+<p><strong>What to look for:</strong> {{ card.what_to_look_for }}</p>
+{% endif %}
+<p>Files: <a href="{{ files.png }}">png</a>, <a href="{{ files.pdf }}">pdf</a>, <a href="{{ files.csv }}">csv</a>, <a href="{{ files.json }}">json</a>, <a href="{{ files.txt }}">txt</a>.</p>
+{% if card.marked %}
+<h2>Marked</h2>
+{{ m.table(["Element", "Label", "Why"], marked_rows, markup=False) }}
+{% endif %}
+{% if card.checks %}
+<h2>Checks</h2>
+{{ m.table(["Check", "Severity", "Where", "What"], check_rows, markup=False) }}
+{% endif %}
+{% if verdict_rows %}
+<h2>Verdicts of the parameters it shows</h2>
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th scope="col">Parameter</th><th scope="col">Computed</th><th scope="col">Eye</th></tr>
+</thead>
+<tbody>
+{% for v in verdict_rows %}
+<tr><th scope="row"><code>{{ v.id }}</code></th><td>{{ m.chip(v.computed) }}</td><td>{{ v.eye }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% endif %}
+<h2>The numbers drawn</h2>
+{% if csv.header %}
+{{ m.table(csv.header, csv.rows, first_is_header=False, markup=False) }}
+{% if csv.truncated %}
+<p class="muted">The first {{ csv.rows|length }} of {{ csv.total }} rows; the rest are in <a href="{{ files.csv }}">the csv</a>.</p>
+{% endif %}
+{% else %}
+<p>The csv is empty.</p>
+{% endif %}
+<h2>As text</h2>
+<pre>{{ txt }}</pre>
+<h2>The card</h2>
+{{ m.table(["Field", "Value"], card_rows, markup=False) }}
+{% if why %}
+<h2>The parameters (viz why)</h2>
+{% for w in why %}
+<details>
+<summary><code>viz why {{ w.id }}</code></summary>
+<pre>{{ w.text }}</pre>
+</details>
+{% endfor %}
+{% endif %}
+{% endblock %}

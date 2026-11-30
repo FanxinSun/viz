@@ -1,0 +1,122 @@
+# viz/primer.yaml of the synthetic project: the SAMPLE primer of step 6-0-4 (viz primer build -> viz/out/primer.pdf).
+# The words are the tool author's, for a toy project. No real project is in it, and its one reference is a toy PDF made for the example
+# (docs/toy-reference.pdf, written by make_toy_reference.py). A real project's own session writes its primer in its own words.
+date: "2026-11-24"
+title: "The synthetic project in four pictures: what it is about, its target, its purpose, its goal"
+subtitle: >-
+  A sample made for the viz example, for a toy project: look at the format. Every word is the tool author's and every number is printed in the toy reference
+  note; nothing here describes a real measurement.
+
+sources:
+  toy_note:
+    cite: "the toy reference note, a PDF made for the synthetic example (docs/toy-reference.pdf)"
+    pdf: docs/toy-reference.pdf
+  steps:
+    cite: "the steps ledger of the synthetic project"
+    file: viz/ledger/steps.yaml
+
+pages:
+  - id: about
+    heading: "1. What it is about: a toy pipeline that measures a spectrum"
+    lead: >-
+      The synthetic project is a toy. A made-up detector produces events, a pipeline selects them and measures a spectrum with one peak, and a handful of
+      numbers say whether the pipeline still behaves. It exists to test the tools of viz against a known answer. Everything below is invented for that purpose.
+    figures:
+      - id: stations
+        kind: ring
+        detectors: [A, B, C, D]
+        marks:
+          A: "where the toy signal appears"
+          B: "where the toy check runs"
+        caption: "One toy detector with four stations. Each records the same kind of events with its own apparatus."
+        source: "drawn; the four stations are the tool author's words for the toy"
+      - id: spectrum_cut
+        kind: crop
+        from: toy_note
+        figure: "Fig. 1"
+        page: 1
+        box_pt: [45, 110, 545, 416]
+        axes: {x: [-0.5, 10.5], y: [0, 100]}
+        labels:
+          - {text: "peak", at: {x: 5, y: 72}}
+        caption: "The toy note's own picture: the number of toy events in each bin of the measured quantity. One peak stands out on a falling background."
+        source: "toy_note, Fig. 1, PDF page 1"
+      - id: efficiency
+        kind: bars
+        ylabel: "selection efficiency"
+        groups: ["period 1", "period 2", "period 3"]
+        series:
+          - {name: "toy simulation", values: [0.78, 0.81, 0.80]}
+          - {name: "toy data", values: [0.76, 0.80, 0.82]}
+        caption: "What the toy note counts: the share of events the selection keeps in three run periods, in the simulation and in the data."
+        source: "toy_note, Table I"
+
+  - id: target
+    heading: "2. The target: the same selection in every run period"
+    lead: >-
+      If the pipeline is sound, the selection keeps about the same share of events in every run period, and the simulation describes the data. If a period
+      stands out, something changed in the detector or in the pipeline. The toy note collected three periods of data, and the question is whether they agree.
+    figures:
+      - id: events_per_period
+        kind: bars
+        ylabel: "events (thousands)"
+        groups: ["period 1", "period 2", "period 3"]
+        series:
+          - {name: "toy data", values: [10, 12, 11]}
+        caption: "How much data each toy run period has. The three periods are of similar size, so none of them dominates a comparison."
+        source: "toy_note, Table II"
+
+  - id: purpose
+    heading: "3. The purpose: one question, two possible answers"
+    lead: >-
+      The question: do the three periods of the toy data agree with each other and with the simulation? The pipeline compares them with the rules of the watch
+      list. Either answer is a result, and each leads to a different next step.
+    figures:
+      - id: spread
+        kind: ruler
+        axis: "selection efficiency"
+        range: [0.7, 0.9]
+        spans:
+          - {from: 0.78, to: 0.81, text: "toy simulation, three periods"}
+          - {from: 0.76, to: 0.82, text: "toy data, three periods"}
+        caption: "How far apart the efficiencies are: the simulation's three periods span 0.78 to 0.81, the data's three periods 0.76 to 0.82."
+        source: "toy_note, Table I (the smallest and the largest value of each column)"
+      - id: outcomes
+        kind: tree
+        root: "Compare the toy data with the toy simulation, period by period"
+        branches:
+          - {if: "they agree in every period", then: "the pipeline behaves as expected. Record it and go on."}
+          - {if: "a period stands out", then: "look for the cause in that period before going on."}
+        caption: "The two outcomes of the comparison, and what each leads to."
+        source: "the tool author's words for the toy"
+
+  - id: goal
+    heading: "4. The goal and the road: where the toy project stands"
+    lead: >-
+      The goal: a pipeline whose every number is followed against an expectation, with a record of what changed and why. The steps below are the toy project's
+      own; their states are read from its steps ledger each time the primer is built.
+    figures:
+      - id: road
+        kind: road
+        as_of: "2026-11-24"
+        steps: ledger
+        names:  # in the project's order of execution
+          s0: "Acquire the raw events"
+          s1: "Select the events and write the cutflow"
+          s2: "Measure the scalars and the spectrum"
+          s3: "Fit the model and its correlations"
+          s4: "Run the large-statistics sample"
+          s5: "Measure again with the new spectrum model"
+          s6: "Write up the loop"
+        decisions:
+          s2: [D1]
+          s3: [D2]
+          s5: [D3]
+        note_at: s5
+        note_now: "the toy project is measuring again with the new spectrum model."
+        note_always: "D1 (when a change counts) is used in every step that measures."
+        caption: "The toy project's steps in their order, with today's state. The labels D1 to D3 show which of the user's decisions belongs to which step."
+        source: "steps, viz/ledger/steps.yaml (order: as the spec lists the steps)"
+
+closing: >-
+  Next: the decisions, in viz/out/decisions.pdf. Each one is a rule for one stretch of this road.

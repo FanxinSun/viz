@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://viz.invalid/schema/watch.schema.json",
+  "title": "viz/watch.yaml: the parameters of interest",
+  "type": "array",
+  "items": {"$ref": "#/$defs/parameter"},
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+$"},
+    "text": {"type": ["string", "null"]},
+    "expectation": {
+      "description": "kind-specific fields are checked by the kind itself; kind, source, set_by, approved_by, set_on, note are the provenance of PLAN section 3",
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": {"type": "string", "minLength": 1},
+        "source": {"$ref": "#/$defs/text"},
+        "set_by": {"$ref": "#/$defs/text"},
+        "approved_by": {"$ref": "#/$defs/text"},
+        "set_on": {"$ref": "#/$defs/text"},
+        "note": {"$ref": "#/$defs/text"}
+      }
+    },
+    "hint": {
+      "description": "an action hint: a string (shown on rows that are in Attention) or {when: [verdicts and/or reason codes], text} (shown when the row's verdict or reason code is listed)",
+      "oneOf": [
+        {"type": "string", "minLength": 1},
+        {
+          "type": "object",
+          "required": ["when", "text"],
+          "additionalProperties": false,
+          "properties": {
+            "when": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+            "text": {"type": "string", "minLength": 1}
+          }
+        }
+      ]
+    },
+    "significance": {
+      "description": "exactly one rule per parameter; which combinations are valid depends on the form and is checked by the form",
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "nsigma": {"type": "number", "exclusiveMinimum": 0},
+        "abs": {"type": "number", "exclusiveMinimum": 0},
+        "rel": {"type": "number", "exclusiveMinimum": 0},
+        "any_change": {"const": true},
+        "test": {"enum": ["ks", "ad"]}
+      }
+    },
+    "parameter": {
+      "type": "object",
+      "required": ["id", "name", "form", "how", "expectation"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "name": {"type": "string", "minLength": 1},
+        "form": {"type": "string", "minLength": 1},
+        "unit": {"$ref": "#/$defs/text"},
+        "how": {
+          "description": "reader spec; the keys other than reader belong to the reader. uses: optional list of product ids the reader depends on",
+          "type": "object",
+          "required": ["reader"],
+          "properties": {
+            "reader": {"type": "string", "minLength": 1},
+            "uses": {"type": "array", "items": {"type": "string"}}
+          }
+        },
+        "uncertainty": {"type": ["string", "object", "null"]},
+        "why_it_matters": {"$ref": "#/$defs/text"},
+        "expectation": {"$ref": "#/$defs/expectation"},
+        "significance": {"$ref": "#/$defs/significance"},
+        "on_unexpected": {"$ref": "#/$defs/text"},
+        "symbol": {"description": "how a message names one element of a vector or matrix, e.g. rho for a correlation matrix", "type": ["string", "null"]},
+        "action_hints": {"type": "array", "items": {"$ref": "#/$defs/hint"}},
+        "figures": {"type": "array", "items": {"type": "string"}},
+        "view": {
+          "description": "how the parameter's figures are drawn; logy: auto (default), true or false",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"logy": {"oneOf": [{"type": "boolean"}, {"const": "auto"}]}}
+        },
+        "checks": {
+          "description": "opt-in checks of the build (sub-plan 2-6)",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"no_empty_bins": {"type": "boolean"}}
+        },
+        "residuals": {
+          "description": "residuals of a curve against a reference (sub-plan 2-2). against: a reference spec, default the expectation's reference curve; pattern_p: the runs-test p-value below which the residuals are called a pattern; regions: name -> [lo, hi] by x",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "against": {"type": "object", "required": ["reader"], "properties": {"reader": {"type": "string", "minLength": 1}}},
+            "pattern_p": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1},
+            "regions": {"type": "object", "additionalProperties": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}}}
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+#: name: Fig. 2, panel 2
+#: description: The toy spectrum in run period 2, in arbitrary units: counts in each bin.
+#: keyword: toy example, made for the viz synthetic example
+x,y,dy
+0,6,2.4
+1,5,2.2
+2,5,2.2
+3,16,4.0
+4,58,7.6
+5,97,9.8
+6,68,8.2
+7,20,4.5
+8,3,1.7
+9,1,1.0
+10,1,1.0

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://viz.invalid/schema/blockers.schema.json",
+  "title": "viz/ledger/blockers.yaml: whatever stops a step, a question or a parameter from moving (plan section 2, D18); a ledger of states, never an ordering",
+  "type": "array",
+  "items": {"$ref": "#/$defs/blocker"},
+  "$defs": {
+    "text": {"type": ["string", "null"]},
+    "blocker": {
+      "type": "object",
+      "required": ["id", "what", "kind", "owner", "since"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.~-]*$"},
+        "what": {"type": "string", "minLength": 1},
+        "first_what": {"description": "an automatic blocker whose reason changed while it stayed open (C46): the reason it was raised with; `what` is the cause as it is now", "$ref": "#/$defs/text"},
+        "blocks": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "steps": {"type": "array", "items": {"type": "string"}},
+            "questions": {"type": "array", "items": {"type": "string"}},
+            "params": {"type": "array", "items": {"type": "string"}}
+          }
+        },
+        "kind": {"enum": ["user_decision", "approval_compute", "approval_download", "external_access", "data_not_available", "technical", "waiting_on_session", "other"]},
+        "owner": {"enum": ["user", "agent", "external"]},
+        "since": {"description": "the day the cause began (an automatic blocker: the date its cause carries, else the day it was first seen)", "type": "string", "minLength": 1},
+        "since_basis": {"description": "where an automatic blocker's date came from, for the board: 'first seen', 'dated in the plan document', 'from <step>'s status_since'", "$ref": "#/$defs/text"},
+        "plan_point": {"description": "the open point of the plan document this declared blocker tracks (U2): the build raises no automatic blocker for it", "type": ["string", "null"], "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$"},
+        "resolved": {"$ref": "#/$defs/text"},
+        "resolution": {"$ref": "#/$defs/text"},
+        "unblocks_by": {"$ref": "#/$defs/text"},
+        "note": {"description": "added by the build to a decision asked that stays open: 'no longer seen since <iteration>'", "$ref": "#/$defs/text"},
+        "auto": {"type": "boolean"},
+        "source": {"$ref": "#/$defs/text"},
+        "cause": {"description": "an automatic blocker's cause as data: its family (check, step, open_point, unexpected, eye) and key, and the facts the status page shows", "type": ["object", "null"]}
+      }
+    }
+  }
+}

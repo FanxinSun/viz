@@ -1,0 +1,10 @@
+# The probes of the synthetic project (step 3): one knob of the toy pipeline, scanned by `viz probe run cut_scan --yes`.
+# The runner is run without a shell, from the project root, so its interpreter is an absolute path (as in bin/viz); edit it for
+# another machine. {value} and {out} are substituted: {out} is viz/out/probes/cut_scan/<value>/, where the products of that run go.
+- id: cut_scan
+  knob: cut
+  values: [0.5, 0.8, 1.0, 1.2, 1.5]
+  current: 1.0
+  params: [sel_eff, events_lost]
+  runner: "/usr/bin/python3 -P generate.py --config configs/it4.yaml --set cut={value} --out {out}"
+  timeout_s: 120

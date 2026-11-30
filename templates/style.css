@@ -1,0 +1,76 @@
+/* The look of every page (step 4-2). Offline: no web font, no external resource. The chrome follows prefers-color-scheme (light by
+   default); figures stay on their light surface in both. Every colour is a custom property. A verdict is always a word, with a marker;
+   its colour (Appendix A) is only a border and a marker colour, never the text. */
+:root {
+  color-scheme: light dark;
+  --surface: #fcfcfb;
+  --text: #0b0b0b;
+  --muted: #55534e;
+  --rule: #cfcdc6;
+  --link: #0b4f9c;
+  --raised: #f2f1ed;
+  --figure-surface: #ffffff;
+  --v-good: #0ca30c;
+  --v-warning: #fab219;
+  --v-serious: #ec835a;
+  --v-critical: #d03b3b;
+  --v-neutral: #9c9ca1;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #1a1a19;
+    --text: #f0efec;
+    --muted: #bdbbb3;
+    --rule: #4a4a46;
+    --link: #8fb8f5;
+    --raised: #262624;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface); color: var(--text); font: 16px/1.5 "TeX Gyre Heros", "Nimbus Sans", "Helvetica Neue", Arial, sans-serif; }
+header, main { max-width: 74rem; margin: 0 auto; padding: 0.75rem 1.25rem; }
+a { color: var(--link); text-underline-offset: 0.15em; }
+a:focus-visible, summary:focus-visible, .table-wrap:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+.skip { position: absolute; left: -999px; top: 0; background: var(--raised); color: var(--text); padding: 0.5rem 1rem; }
+.skip:focus { left: 0; z-index: 10; }
+nav ul { list-style: none; display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin: 0; padding: 0; }
+nav a[aria-current="page"] { color: var(--text); font-weight: bold; text-decoration: none; border-bottom: 2px solid var(--text); }
+.built { color: var(--muted); font-size: 0.875rem; margin: 0.5rem 0 0; }
+h1 { font-size: 1.6rem; line-height: 1.25; margin: 1rem 0 0.5rem; }
+h2 { font-size: 1.25rem; margin: 2rem 0 0.5rem; border-bottom: 1px solid var(--rule); padding-bottom: 0.2rem; }
+h3 { font-size: 1.05rem; margin: 1.25rem 0 0.4rem; }
+p, ul, ol { margin: 0.5rem 0; }
+li { margin: 0.2rem 0; }
+code, pre { font: 0.9em/1.4 "DejaVu Sans Mono", "Nimbus Mono PS", monospace; }
+code { background: var(--raised); padding: 0.05em 0.3em; border-radius: 3px; }
+pre { background: var(--raised); padding: 0.75rem; overflow-x: auto; border-radius: 4px; }
+.table-wrap { overflow-x: auto; margin: 0.75rem 0; }
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+caption { text-align: left; color: var(--muted); padding-bottom: 0.25rem; }
+th, td { border: 1px solid var(--rule); padding: 0.3rem 0.5rem; text-align: left; vertical-align: top; }
+thead th { background: var(--raised); }
+tbody th { background: var(--surface); font-weight: normal; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+figure { margin: 1rem 0; }
+figure img { max-width: 100%; height: auto; background: var(--figure-surface); border: 1px solid var(--rule); }
+figcaption { color: var(--muted); font-size: 0.9rem; }
+.v { display: inline-block; padding: 0 0.45em; border-left: 0.45rem solid var(--vc, var(--v-neutral)); background: var(--raised); color: var(--text); white-space: nowrap; }
+.v .m { color: var(--vc, var(--v-neutral)); margin-right: 0.3em; }
+.v-as_expected, .v-improved { --vc: var(--v-good); }
+.v-still_outside { --vc: var(--v-warning); }
+.v-worse { --vc: var(--v-serious); }
+.v-unexpected { --vc: var(--v-critical); }
+.v-unchanged, .v-watch, .v-unknown { --vc: var(--v-neutral); }
+.thumbs { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.75rem; padding: 0; }
+.thumbs li { margin: 0; }
+.thumbs a { display: block; text-decoration: none; color: var(--text); }
+.thumbs img { width: 100%; height: auto; background: var(--figure-surface); border: 1px solid var(--rule); }
+.thumbs span { display: block; font-size: 0.8rem; overflow-wrap: anywhere; }
+.panel-grid { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 1rem; padding: 0; }
+.panel-grid li { margin: 0; }
+.panel-grid a { display: block; text-decoration: none; color: var(--text); }
+.panel-grid img { width: 100%; height: auto; background: var(--figure-surface); border: 1px solid var(--rule); }
+details { margin: 0.5rem 0; }
+summary { cursor: pointer; }
+.muted { color: var(--muted); }
+@media print { header nav, .skip { display: none; } body { background: #fff; color: #000; } }

@@ -1,0 +1,55 @@
+{% extends "base.html.j2" %}
+{% import "_macros.html.j2" as m %}
+{% block body %}
+<h1>Index — {{ ix.project }} — iteration {{ ix.iteration }}</h1>
+<p>What an agent reads first. The build of {{ ix.iteration }}: {{ ix.build_text }}.</p>
+<h2>Attention</h2>
+<ul>
+{% for ln in ix.attention %}
+<li>{{ (ln[2:] if ln.startswith("- ") else ln)|inline }}</li>
+{% endfor %}
+</ul>
+<h2>Checks</h2>
+<ul>
+{% for ln in ix.checks %}
+<li>{{ (ln[2:] if ln.startswith("- ") else ln)|inline }}</li>
+{% endfor %}
+</ul>
+<h2>Data (D)</h2>
+{% if ix.data %}
+{{ m.table(["Product", "Stage", "Role", "Exists", "Rows", "Expected properties", "Figure"], data_rows) }}
+{% else %}
+<p>No data product is declared.</p>
+{% endif %}
+{% if flow_text %}
+<p>{{ flow_text|inline }}</p>
+{% endif %}
+{{ m.thumbs(groups["Data"]) }}
+<h2>Results (R)</h2>
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th scope="col">Parameter</th><th scope="col">Computed verdict</th><th scope="col">Reason</th><th scope="col">Eye</th><th scope="col" class="num">d</th><th scope="col">Now</th><th scope="col">Figures</th></tr>
+</thead>
+<tbody>
+{% for r in result_rows %}
+<tr><th scope="row"><code>{{ r.id }}</code></th><td>{{ m.chip(r.verdict, r.within) }}</td><td>{{ r.reason }}</td><td>{{ r.eye }}</td><td class="num">{{ r.d }}</td><td>{{ r.now }}</td><td>{% for f in r.figures %}<a href="{{ f.page }}">{{ f.label }}</a>{% if not loop.last %}, {% endif %}{% else %}—{% endfor %}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{{ m.thumbs(groups["Results"]) }}
+<h2>Progress (P)</h2>
+<ul>
+<li><strong>Steps:</strong> {{ steps_text }}</li>
+<li><strong>Open blockers by owner:</strong> {{ owners_text }}</li>
+<li><strong>Open questions:</strong> {{ questions_text }}</li>
+</ul>
+{{ m.thumbs(groups["Progress"]) }}
+<h2>Commands</h2>
+<ul>
+{% for c in ix.commands %}
+<li>{{ (c.command ~ ": " ~ c.what)|inline }}</li>
+{% endfor %}
+</ul>
+{% endblock %}

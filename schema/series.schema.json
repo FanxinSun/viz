@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://viz.invalid/schema/series.schema.json",
+  "title": "viz/series.yaml (optional): the slots, markers and line styles of roles and entities for the project's life",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "roles": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/style"
+      }
+    },
+    "entities": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/style"
+      }
+    }
+  },
+  "$defs": {
+    "style": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "slot": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "color": {
+          "type": "string",
+          "minLength": 1
+        },
+        "marker": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "linestyle": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

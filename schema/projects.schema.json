@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://viz.invalid/schema/projects.schema.json",
+  "title": "projects.yaml: the machine's registry of the projects that use viz (in the configuration folder; written by `viz register`, read by `viz all`); absent means empty",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["name", "root", "machine"],
+    "additionalProperties": false,
+    "properties": {
+      "name": {"description": "how the page names the project", "type": "string", "minLength": 1},
+      "root": {"description": "the project's directory (the one that holds viz/); a leading ~ is the home directory", "type": "string", "minLength": 1},
+      "machine": {"description": "the name of the machine that registered the project (viz register: the host name by default); an entry whose root does not exist here is listed as not on this machine", "type": "string", "minLength": 1}
+    }
+  }
+}
