@@ -7,8 +7,20 @@
   "properties": {
     "roles": {
       "type": "object",
-      "additionalProperties": {
-        "$ref": "#/$defs/style"
+      "additionalProperties": false,
+      "properties": {
+        "reference": {
+          "$ref": "#/$defs/style"
+        },
+        "now": {
+          "$ref": "#/$defs/style"
+        },
+        "baseline": {
+          "$ref": "#/$defs/style"
+        },
+        "previous": {
+          "$ref": "#/$defs/style"
+        }
       }
     },
     "entities": {

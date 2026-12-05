@@ -464,6 +464,15 @@ def figure_problems(project, spec: dict, fig: Fig, sealed: List[str], seen: set)
             out.append(f"figure {fid}: a crop is cut from an article, and {f.get('from')} is a {ref.get('type')}")
         elif fig.kind == "points" and ref.get("type") not in ("data", "article"):
             out.append(f"figure {fid}: points are read from a data or article reference, and {f.get('from')} is a {ref.get('type')}")
+    if fig.kind == "ring":
+        dets = f.get("detectors") or []
+        if isinstance(dets, list) and len(dets) > 8:
+            out.append(f"figure {fid}: {len(dets)} detectors (at most 8)")
+        if f.get("layout") not in (None, "ring", "barrel"):
+            out.append(f"figure {fid}: layout {f.get('layout')!r} is neither ring nor barrel")
+        for m in (f.get("marks") or {}):
+            if isinstance(dets, list) and m not in dets:
+                out.append(f"figure {fid}: marks names {m!r}, which is not in detectors")
     if fig.kind == "bars":
         n = len(f.get("groups") or [])
         for s in f.get("series") or []:
@@ -839,9 +848,13 @@ def height_of(fig: Fig, part: dict, steps_n: int = 0) -> float:
     if k == "points":
         return {"full": 62.0, "half": 62.0, "third": 50.0}[wn]
     if k == "ruler":
+        if wn == "half" and len(fig.f.get("spans") or []) <= 1:
+            return 58.0
         return {"full": 56.0, "half": 70.0, "third": 56.0}[wn]
     if k == "tree":
-        return 42.0 if wn == "full" else 58.0
+        if wn == "full":
+            return 48.0 if len(fig.f.get("branches") or []) >= 3 else 42.0
+        return 58.0
     if k == "road":
         return max(60.0, 8.5 * steps_n + 20.0)
     if k == "ring":
@@ -876,15 +889,26 @@ def viz_source(project, name: str) -> str:
     return f"viz, iteration {iteration}, built {built}" if built else f"viz, iteration {iteration}"
 
 
-def draw_all(project, spec: dict, fig_dir: Path, scratch: Path) -> None:
+def draw_all(project, spec: dict, fig_dir: Path, scratch: Path, watch=None) -> None:
+    from .figures import f2_trend
+
     fig_dir.mkdir(parents=True, exist_ok=True)
     cs = crop_spec(spec)
     parts = {p["id"]: p for p in parts_of_spec(spec)}
+    if watch is None:
+        from .products import load_products
+        from .watch import load_watch
+
+        watch = load_watch(project, load_products(project))
+    watch_by_id = {p.id: p for p in watch}
     for fig in placed(spec):
         out = fig_dir / f"{fig.id}.pdf"
         f, k, part = fig.f, fig.kind, parts.get(fig.part)
         if k == "viz":
-            shutil.copyfile(viz_figure_pdf(project, f["figure"]), out)
+            fig_name = str(f["figure"])
+            if fig.wname != "full" and fig_name.startswith("F2-") and f2_trend.draw_brief_f2(project, watch_by_id, fig_name, fig.w, fig.w * 0.60, out):
+                continue
+            shutil.copyfile(viz_figure_pdf(project, fig_name), out)
         elif k == "points":
             data, _ = points_data(project, spec, f)
             draw_points(f, data, fig.w, height_of(fig, part), out)
@@ -1164,7 +1188,7 @@ def build(project, products, watch, out_dir: Optional[Path] = None) -> dict:
         work = Path(tmp)
         scratch = work / "scratch"
         scratch.mkdir()
-        draw_all(project, spec, work / "brief", scratch)
+        draw_all(project, spec, work / "brief", scratch, watch=watch)
         (work / "brief.tex").write_text(render(project, spec, "brief"), encoding="utf-8")
         built = primer.run_xelatex(work / "brief.tex", work, str(spec["date"]))
         over = primer.overfull((work / "brief.log").read_text(encoding="utf-8", errors="replace"))

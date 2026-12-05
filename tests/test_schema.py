@@ -172,6 +172,21 @@ class ProjectSchemaTests(unittest.TestCase):
         self.assertIn("surprise", errors_of("project", {"surprise": 1}))
 
 
+class SeriesSchemaTests(unittest.TestCase):
+    def test_known_roles_and_entities_pass_and_unknown_role_is_rejected(self):
+        good = {"roles": {"now": {"slot": 1, "marker": "o"}, "reference": {"color": "black", "marker": "s"}},
+                "entities": {"curve_a": {"slot": 2, "linestyle": "--"}}}
+        self.assertIsNone(errors_of("series", good))
+        bad = {"roles": {"data": {"slot": 1}}}
+        self.assertIn("data", errors_of("series", bad))
+        with_xlabel = copy.deepcopy(GOOD_PARAM)
+        with_xlabel["view"] = {"logy": False, "xlabel": "dipion mass (GeV)"}
+        self.assertIsNone(errors_of("watch", [with_xlabel]))
+        bad_xlabel = copy.deepcopy(GOOD_PARAM)
+        bad_xlabel["view"] = {"xlabel": ""}
+        self.assertIn("view.xlabel", errors_of("watch", [bad_xlabel]))
+
+
 class AllSchemasLoad(unittest.TestCase):
     def test_every_schema_is_a_valid_draft_2020_12_schema(self):
         for name in schemas.SCHEMA_NAMES:

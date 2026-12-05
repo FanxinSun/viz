@@ -140,6 +140,13 @@ class CurveOverlayTests(ViewCase):
         self.assertEqual(r.notes, [])
         self.assertEqual(self.texts(r)[1].axes[0].get_yscale(), "log")
 
+    def test_view_xlabel_overrides_the_generic_x_label(self):
+        watch = SPECTRUM.replace("  significance: {nsigma: 3}\n", '  significance: {nsigma: 3}\n  view: {xlabel: "dipion mass m(GeV)"}\n')
+        self.make(watch, {"spec.csv": spec_csv([100] * 10), "band.csv": band_csv(80, 120)})
+        _, r = self.view(self.build(), "f1_overlay", "spec")
+        text, _ = self.texts(r)
+        self.assertIn("dipion mass m(GeV)", text)
+
 
 class CurveWithReferenceTests(ViewCase):
     WATCH = ("- id: c\n  name: model\n  form: curve\n  how: {reader: csv, source: curve.csv, x_lo: x_lo, x_hi: x_hi, y: y, unc: unc}\n"

@@ -393,6 +393,15 @@ def static_problems(project, spec: dict, sealed: List[str], ps=None) -> List[str
             if kind == "crop" or "from" in f:
                 if f.get("from") not in sources:
                     out.append(f"figure {fid}: from {f.get('from')!r} is not an entry of sources")
+            if kind == "ring":
+                dets = f.get("detectors") or []
+                if len(dets) > 8:
+                    out.append(f"figure {fid}: {len(dets)} detectors (at most 8)")
+                if f.get("layout") not in (None, "ring", "barrel"):
+                    out.append(f"figure {fid}: layout {f.get('layout')!r} is neither ring nor barrel")
+                for m in (f.get("marks") or {}):
+                    if m not in dets:
+                        out.append(f"figure {fid}: marks names {m!r}, which is not in detectors")
             if kind == "bars":
                 n = len(f.get("groups", []))
                 for s in f.get("series", []):
@@ -551,49 +560,141 @@ def draw_bars(f: dict, w: float, h: float, out: Path) -> None:
                 ax.text(j, m + top * 0.11, t, ha="center", va="bottom", fontsize=9, fontweight="bold")
         ax.set_xticks(range(len(groups)))
         ax.set_xticklabels(groups)
-        ax.set_ylim(0, top * 1.3)
+        ax.set_ylim(0, top * (1.30 if ("annotate" in f or n > 1 or totals) else 1.22))
         ax.set_ylabel(f.get("ylabel", ""))
         if f.get("xlabel"):
             ax.set_xlabel(f["xlabel"])
         ax.grid(axis="x", visible=False)
-        ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=n if n <= 2 and w > 120 else 1, frameon=False, fontsize=7.5)
+        if n > 1 or totals:
+            ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=n if n <= 2 and w > 120 else 1, frameon=False, fontsize=7.5)
         fig.tight_layout(pad=0.4)
         _save(fig, out)
 
 
+def _tint_hex(hex_color: str, alpha: float = 0.18) -> tuple:
+    from matplotlib.colors import to_rgb
+
+    r, g, b = to_rgb(hex_color)
+    return (1.0 - alpha * (1.0 - r), 1.0 - alpha * (1.0 - g), 1.0 - alpha * (1.0 - b))
+
+
 def draw_ring(f: dict, w: float, h: float, out: Path) -> None:
     mpl, plt = _mpl()
-    from matplotlib.patches import Circle, FancyBboxPatch
+    from matplotlib.patches import Circle, FancyBboxPatch, Wedge
 
-    dets = f["detectors"]
-    marks = f.get("marks", {})
-    corners = [(-1, 1), (1, 1), (1, -1), (-1, -1)]  # clockwise from the top left
+    dets = list(f["detectors"])
+    marks = f.get("marks") or {}
+    mode = f.get("layout", "ring")
+    shapes = ["*", "D", "^", "s", "o", "P", "v", "X"]
+    marker_of = {name: shapes[k % len(shapes)] for k, name in enumerate(marks)}
+    slots = (1, 2, 4, 6, 3, 5)
+    color_of = {name: style.slot_color(slots[k % len(slots)]) for k, name in enumerate(marks)}
+
     with mpl.rc_context(style.rc()):
         fig, ax = plt.subplots(figsize=_mm(w, h))
-        ax.set_xlim(-1.45, 1.45)
-        ax.set_ylim(-1.2, 1.65)
-        ax.set_aspect("equal")
         ax.axis("off")
-        ax.add_patch(Circle((0, 0), 1.0, fill=False, linewidth=3.0, edgecolor="#52514e"))
-        for ang in (90, 270):  # the direction the beams run, arrowheads on the ring
-            a = math.radians(ang)
-            ax.annotate("", xy=(math.cos(a + 0.2), math.sin(a + 0.2)), xytext=(math.cos(a - 0.05), math.sin(a - 0.05)),
-                        arrowprops={"arrowstyle": "-|>", "color": "#52514e", "lw": 1.6})
-        shapes = ["*", "D", "^", "s"]
-        marker_of = {name: shapes[k % 4] for k, name in enumerate(marks)}
+        if mode == "barrel":
+            # Coaxial r-phi collider barrel cross-section (innermost subsystem outward) with aligned callouts on the right
+            ax.set_xlim(-1.42, 2.08)
+            ax.set_ylim(-0.92, 0.92)
+            ax.set_aspect("equal")
+            cx0, cy0 = -0.64, 0.0
+            n = len(dets)
+            outer_n = max(n - 1, 1)
+            radii = [0.0] + ([0.52] if n == 2 else [0.21 + 0.53 * (k / (outer_n - 1)) for k in range(outer_n)])
+            band_hw = min(0.065, 0.22 / max(outer_n, 1))
+            # Draw from outer shell inward so inner shells sit cleanly inside
+            for idx in range(n - 1, -1, -1):
+                name, r = dets[idx], radii[idx]
+                marked = name in marks
+                col = color_of.get(name, "#66666b")
+                if idx == 0:
+                    ax.add_patch(Circle((cx0, cy0), 0.075, facecolor=_tint_hex(col, 0.28) if marked else "white",
+                                        edgecolor=col if marked else "#444444", linewidth=1.5, zorder=6))
+                    ax.plot([cx0], [cy0], marker="+", color=col if marked else "#444444", markersize=6.5, markeredgewidth=1.3, zorder=7)
+                else:
+                    if marked:
+                        ax.add_patch(Wedge((cx0, cy0), r + band_hw, 0, 360, width=2 * band_hw,
+                                           facecolor=_tint_hex(col, 0.22), edgecolor="none", zorder=2))
+                    ax.add_patch(Circle((cx0, cy0), r, fill=False, edgecolor=col if marked else "#7a7a80",
+                                        linewidth=1.45 if marked else 1.0, linestyle="-" if marked else "--", zorder=4))
+            ys = [0.0] if n == 1 else [0.74 - 1.48 * (k / (n - 1)) for k in range(n)]
+            for idx, (name, r, yy) in enumerate(zip(dets, radii, ys)):
+                marked = name in marks
+                col = color_of.get(name, "#52514e")
+                ang = math.radians(52.0 - 104.0 * (idx / max(n - 1, 1))) if idx > 0 else 0.0
+                sx = cx0 + (0.075 if idx == 0 else r * math.cos(ang))
+                sy = cy0 + (0.0 if idx == 0 else r * math.sin(ang))
+                ax.plot([sx, 0.16, 0.27], [sy, yy, yy], color=col if marked else "#8c8c91", linewidth=0.9, zorder=5)
+                ax.plot([sx], [sy], marker="o", color=col if marked else "#7a7a80", markersize=3.6, zorder=8)
+                if marked:
+                    ax.plot([0.34], [yy], marker=marker_of[name], color=col, markeredgecolor="#222222", markeredgewidth=0.8, markersize=6.5, zorder=8)
+                tx = 0.43 if marked else 0.32
+                desc = f"{name} — {marks[name]}" if marked else name
+                wrapped = _wrap(desc, 30)
+                head, rest = (wrapped.split("\n", 1) + [""])[:2]
+                ax.text(tx, yy + (0.045 if rest else 0.0), head, ha="left", va="center", fontsize=7.4,
+                        fontweight="bold" if not marked else "normal", color="#1f1f1f", zorder=8)
+                if rest:
+                    ax.text(tx, yy - 0.095, rest.replace("\n", " "), ha="left", va="center", fontsize=6.9, color="#444444", zorder=8)
+            fig.subplots_adjust(0.01, 0.01, 0.99, 0.99)
+            _save(fig, out)
+            return
+
         first = list(marks)[0] if marks else None
-        for (sx, sy), name in zip(corners, dets):
-            cx, cy = sx * 0.707, sy * 0.707
-            marked = name in marks
-            box = FancyBboxPatch((cx - 0.44, cy - 0.17), 0.88, 0.34, boxstyle="round,pad=0.02,rounding_size=0.08",
-                                 facecolor=style.slot_color(1 if name == first else 2) if marked else "white", edgecolor="#222222",
-                                 linewidth=1.4 if marked else 0.9, hatch="" if not marked or name == first else "///", zorder=3)
-            ax.add_patch(box)
-            ax.text(cx, cy, name, ha="center", va="center", fontsize=9, fontweight="bold", zorder=5,
-                    bbox={"boxstyle": "round,pad=0.12", "facecolor": "white", "edgecolor": "none", "alpha": 0.92} if marked else None)
-            if marked:
-                ax.plot([cx - 0.52], [cy], marker=marker_of[name], color="#222222", markersize=9, zorder=6)
-                ax.text(cx, cy + 0.28 * sy, _wrap(marks[name], 24), ha="center", va="bottom" if sy > 0 else "top", fontsize=7.5, linespacing=1.15)
+        if len(dets) <= 4:
+            corners = [(-1, 1), (1, 1), (1, -1), (-1, -1)]  # clockwise from the top left
+            ax.set_xlim(-1.55, 1.55)
+            ax.set_ylim(-1.25, 1.65)
+            ax.set_aspect("equal")
+            ax.add_patch(Circle((0, 0), 1.0, fill=False, linewidth=2.8, edgecolor="#52514e"))
+            for ang in (90, 270):
+                a = math.radians(ang)
+                ax.annotate("", xy=(math.cos(a + 0.2), math.sin(a + 0.2)), xytext=(math.cos(a - 0.05), math.sin(a - 0.05)),
+                            arrowprops={"arrowstyle": "-|>", "color": "#52514e", "lw": 1.6})
+            for (sx, sy), name in zip(corners, dets):
+                cx, cy = sx * 0.707, sy * 0.707
+                marked = name in marks
+                col = style.slot_color(1 if name == first else 2)
+                box = FancyBboxPatch((cx - 0.42, cy - 0.16), 0.84, 0.32, boxstyle="round,pad=0.02,rounding_size=0.07",
+                                     facecolor=_tint_hex(col, 0.25) if marked else "white", edgecolor=col if marked else "#333333",
+                                     linewidth=1.5 if marked else 0.9, zorder=3)
+                ax.add_patch(box)
+                ax.text(cx, cy, name, ha="center", va="center", fontsize=8.8, fontweight="bold", color="#1a1a1a", zorder=5)
+                if marked:
+                    mx = cx - 0.54 if sx < 0 else cx + 0.54
+                    ax.plot([mx], [cy], marker=marker_of[name], color=col, markeredgecolor="#222222", markeredgewidth=0.9, markersize=8.5, zorder=6)
+                    ax.text(cx, cy + 0.27 * sy, _wrap(marks[name], 24), ha="center", va="bottom" if sy > 0 else "top", fontsize=7.4, linespacing=1.15)
+        else:
+            n = len(dets)
+            ax.set_xlim(-1.95, 1.95)
+            ax.set_ylim(-1.68, 1.68)
+            ax.set_aspect("equal")
+            ax.add_patch(Circle((0, 0), 0.92, fill=False, linewidth=2.4, edgecolor="#52514e"))
+            for ang in (0, 180):
+                a = math.radians(ang)
+                ax.annotate("", xy=(0.92 * math.cos(a + 0.22), 0.92 * math.sin(a + 0.22)),
+                            xytext=(0.92 * math.cos(a - 0.05), 0.92 * math.sin(a - 0.05)),
+                            arrowprops={"arrowstyle": "-|>", "color": "#52514e", "lw": 1.4})
+            for k, name in enumerate(dets):
+                ang = math.radians(90.0 - 360.0 * k / n)
+                ux, uy = math.cos(ang), math.sin(ang)
+                cx, cy = 0.92 * ux, 0.92 * uy
+                marked = name in marks
+                col = color_of.get(name, "#333333")
+                box = FancyBboxPatch((cx - 0.30, cy - 0.125), 0.60, 0.25, boxstyle="round,pad=0.015,rounding_size=0.06",
+                                     facecolor=_tint_hex(col, 0.24) if marked else "white", edgecolor=col if marked else "#333333",
+                                     linewidth=1.4 if marked else 0.9, zorder=3)
+                ax.add_patch(box)
+                ax.text(cx, cy, name, ha="center", va="center", fontsize=7.8, fontweight="bold", zorder=5)
+                if marked:
+                    tx, ty = 1.36 * ux, 1.34 * uy
+                    ha = "center" if abs(ux) < 0.28 else ("left" if ux > 0 else "right")
+                    va = "bottom" if uy > 0.45 else ("top" if uy < -0.45 else "center")
+                    if ha != "center":
+                        tx = (cx + 0.36) if ux > 0 else (cx - 0.36)
+                        ty = cy + 0.16 * uy
+                    ax.text(tx, ty, _wrap(marks[name], 20), ha=ha, va=va, fontsize=6.8, linespacing=1.12, color="#2b2b2b", zorder=6)
         fig.subplots_adjust(0.01, 0.01, 0.99, 0.99)
         _save(fig, out)
 
@@ -686,7 +787,7 @@ def draw_ruler(f: dict, w: float, h: float, out: Path) -> None:
     with mpl.rc_context(style.rc()):
         fig, ax = plt.subplots(figsize=_mm(w, h))
         ax.set_xlim(lo, hi)
-        ax.set_ylim(-0.5, len(spans) * step + 0.1)
+        ax.set_ylim(-0.45 if len(spans) == 1 else -0.5, (step - 0.15) if len(spans) == 1 else (len(spans) * step + 0.1))
         ax.set_yticks([])
         ax.spines["left"].set_visible(False)
         ax.grid(axis="y", visible=False)
@@ -701,15 +802,30 @@ def draw_ruler(f: dict, w: float, h: float, out: Path) -> None:
             slot = (1, 2, 4, 6)[k % 4]
             ax.barh(y, s["to"] - s["from"], left=s["from"], height=0.55, color=style.slot_color(slot), edgecolor="#222222", linewidth=0.7,
                     hatch=hatches[k % 4], zorder=3)
-            label = _wrap(f"{s['text']} ({s['from']} to {s['to']})", 30)
+            stext = str(s["text"])
+            raw_label = stext if (str(s["from"]) in stext and str(s["to"]) in stext) else f"{stext} ({s['from']} to {s['to']})"
+            label = _wrap(raw_label, 30)
             texts.append((ax.text(s["from"], y + 0.36, label, ha="left", va="bottom", fontsize=7.5, zorder=6, linespacing=1.1,
                                   bbox={"boxstyle": "square,pad=0.1", "facecolor": "white", "edgecolor": "none", "alpha": 0.9}), s))
-        for i, ln in enumerate(lines):  # a line's label, above the plot
-            ax.text(ln["at"], top + 0.05 + (i % 2) * 1.75, _wrap(f"{ln['at']}: {ln['text']}", 38), ha="center", va="bottom", fontsize=7.5, clip_on=False,
-                    linespacing=1.1, bbox={"boxstyle": "square,pad=0.1", "facecolor": "white", "edgecolor": "none"})
-            if i % 2:
-                ax.plot([ln["at"], ln["at"]], [top, top + 1.75], color=style.REFERENCE_LINE, linewidth=0.8, linestyle=styles[i % 3], clip_on=False, zorder=0)
-        fig.tight_layout(pad=0.4, rect=(0, 0, 1, 0.78))
+        placed_tiers: List[tuple] = []
+        span_h = top - ax.get_ylim()[0]
+        step_tier = 0.42 * span_h
+        for ln in lines:  # a line's label, above the plot (staggered only when close to an earlier line)
+            at = float(ln["at"])
+            tier = 1 if any(t == 0 and abs(at - x0) < 0.42 * (hi - lo) for x0, t in placed_tiers) else 0
+            placed_tiers.append((at, tier))
+            ltext = str(ln["text"])
+            shown = ltext if str(ln["at"]) in ltext else f"{ln['at']}: {ltext}"
+            frac = (at - lo) / (hi - lo) if hi > lo else 0.5
+            ha = "left" if frac < 0.20 else ("right" if frac > 0.80 else "center")
+            tx = max(lo, at - 0.03 * (hi - lo)) if ha == "left" else (min(hi, at + 0.03 * (hi - lo)) if ha == "right" else at)
+            ly = top + 0.06 * span_h + tier * step_tier
+            ax.text(tx, ly, _wrap(shown, 34), ha=ha, va="bottom", fontsize=7.3, clip_on=False,
+                    linespacing=1.1, bbox={"boxstyle": "square,pad=0.08", "facecolor": "white", "edgecolor": "none"})
+            if tier:
+                ax.plot([at, at], [top, ly], color=style.REFERENCE_LINE, linewidth=0.8, linestyle=styles[(len(placed_tiers) - 1) % 3], clip_on=False, zorder=0)
+        max_tier = max((t for _, t in placed_tiers), default=0)
+        fig.tight_layout(pad=0.35, rect=(0, 0, 1, 0.88 if max_tier == 0 else 0.78))
         fig.canvas.draw()
         inv = ax.transData.inverted()
         rend = fig.canvas.get_renderer()
@@ -724,19 +840,74 @@ def draw_ruler(f: dict, w: float, h: float, out: Path) -> None:
 def draw_tree(f: dict, w: float, h: float, out: Path) -> None:
     mpl, plt = _mpl()
     br = f["branches"]
+    narrow = w <= HALF_MM + 5.0
+    root_fs = 8.2 if narrow else 9.2
+    br_fs = 7.2 if narrow else 8.2
+    pad = 0.38 if narrow else 0.46
+    n = max(len(br), 1)
+    w_pt = w / 25.4 * 72.0
+    col_pt = w_pt / n
+    root_chars = max(24, int((w_pt - 24.0) / (root_fs * 0.54)))
+    br_chars = max(14, int((col_pt - 18.0) / (br_fs * 0.55)))
+    xs = [100.0 * (i + 0.5) / n for i in range(n)]
+
+    def br_body(b: dict, width_c: int) -> str:
+        return _wrap("if " + str(b["if"]), width_c) + "\n\n" + _wrap("then " + str(b["then"]), width_c)
+
     with mpl.rc_context(style.rc()):
         fig, ax = plt.subplots(figsize=_mm(w, h))
+        fig.subplots_adjust(0.015, 0.02, 0.985, 0.98)
         ax.set_xlim(0, 100)
         ax.set_ylim(0, 100)
         ax.axis("off")
-        k = min(1.0, w / TEXT_MM)  # a tree beside another figure is narrower: its lines wrap earlier (a full-width tree is as it always was)
-        ax.text(50, 90, _wrap(f["root"], max(24, int(60 * k))), ha="center", va="center", fontsize=9.5, fontweight="bold",
-                bbox={"boxstyle": "round,pad=0.5", "facecolor": "white", "edgecolor": "#222222", "linewidth": 1.4})
-        n = len(br)
-        for x, b in zip([100 * (i + 0.5) / n for i in range(n)], br):
-            ax.annotate("", xy=(x, 56), xytext=(50, 78), arrowprops={"arrowstyle": "-|>", "color": "#222222", "lw": 1.4})
-            ax.text(x, 50, _wrap("if " + b["if"], max(16, int(46 * k))) + "\n\n" + _wrap("then " + b["then"], max(16, int(46 * k))), ha="center", va="top", fontsize=8.5, linespacing=1.2,
-                    bbox={"boxstyle": "round,pad=0.5", "facecolor": "white", "edgecolor": "#222222", "linewidth": 1.0})
+        root_t = ax.text(50, 94, _wrap(f["root"], root_chars), ha="center", va="top", fontsize=root_fs, fontweight="bold", linespacing=1.15,
+                         bbox={"boxstyle": f"round,pad={pad}", "facecolor": "#f7f9fc", "edgecolor": "#222222", "linewidth": 1.3})
+        br_ts = [ax.text(x, 54, br_body(b, br_chars), ha="center", va="top", fontsize=br_fs, linespacing=1.15,
+                         bbox={"boxstyle": f"round,pad={pad}", "facecolor": "white", "edgecolor": "#333333", "linewidth": 1.0})
+                 for x, b in zip(xs, br)]
+        fig.canvas.draw()
+        rend = fig.canvas.get_renderer()
+        inv = ax.transData.inverted()
+        # Tighten wrapping if any branch box exceeds 91% of its horizontal column share
+        col_data = 100.0 / n
+        for _ in range(3):
+            widths = []
+            for t in br_ts:
+                bb = t.get_bbox_patch().get_window_extent(rend)
+                (x0, _), (x1, _) = inv.transform((bb.x0, bb.y0)), inv.transform((bb.x1, bb.y1))
+                widths.append(x1 - x0)
+            if max(widths, default=0.0) <= col_data * 0.91 or br_chars <= 13:
+                break
+            br_chars = max(13, br_chars - 3)
+            for t, b in zip(br_ts, br):
+                t.set_text(br_body(b, br_chars))
+            fig.canvas.draw()
+
+        rbb = root_t.get_bbox_patch().get_window_extent(rend)
+        (_, r_bot), (_, r_top) = inv.transform((rbb.x0, rbb.y0)), inv.transform((rbb.x1, rbb.y1))
+        gap_y = max(18.0, (r_top - r_bot) * 0.90)
+        br_top_target = r_bot - gap_y
+        for t in br_ts:
+            t.set_y(br_top_target)
+        fig.canvas.draw()
+
+        all_boxes = [root_t] + br_ts
+        xs0, ys0, xs1, ys1 = [], [], [], []
+        for k_idx, t in enumerate(all_boxes):
+            bb = t.get_bbox_patch().get_window_extent(rend)
+            (x0, y0), (x1, y1) = inv.transform((bb.x0, bb.y0)), inv.transform((bb.x1, bb.y1))
+            xs0.append(x0)
+            ys0.append(y0)
+            xs1.append(x1)
+            ys1.append(y1)
+            if k_idx > 0:
+                bx = xs[k_idx - 1]
+                ax.annotate("", xy=(bx, y1 + 1.2), xytext=(50, r_bot - 1.0),
+                            arrowprops={"arrowstyle": "-|>", "color": "#333333", "lw": 1.25})
+        span_y = max(ys1) - min(ys0)
+        pad_y = max(3.5, 0.06 * span_y)
+        ax.set_xlim(min(0.0, min(xs0) - 2.0), max(100.0, max(xs1) + 2.0))
+        ax.set_ylim(min(ys0) - pad_y, max(ys1) + pad_y)
         _save(fig, out)
 
 
@@ -778,17 +949,18 @@ def draw_road(f: dict, steps: List[dict], w: float, h: float, out: Path) -> None
                         bbox={"boxstyle": "round,pad=0.22", "facecolor": "white", "edgecolor": "#222222", "linewidth": 1.0})
             if extra:
                 ax.text(11, yy + 0.62, _wrap(f["note_now"], 92), fontsize=7.5, style="italic", va="center", ha="left", color="#222222")
-        yy = rows[-1][1] + 1.35
-        ax.plot([0.5, 99.5], [yy - 0.45, yy - 0.45], color="#cccccc", linewidth=0.7)
+        yy = rows[-1][1] + rows[-1][2] + 1.45
+        ax.set_ylim(yy + 1.95, -1.6)
+        ax.plot([0.5, 99.5], [yy - 0.55, yy - 0.55], color="#cccccc", linewidth=0.7)
         if f.get("note_always"):
-            ax.text(0, yy + 0.15, _wrap(f["note_always"], 70), fontsize=7.5, va="center", ha="left")
+            ax.text(0, yy + 0.35, _wrap(f["note_always"], 64), fontsize=7.5, va="center", ha="left", linespacing=1.12)
         for k, (name, mk) in enumerate((("done", "o"), ("now", "*"), ("not started", "o"), ("sealed", "s"))):
             x = 54 + k * 12
             if name == "sealed":
-                ax.add_patch(Rectangle((x - 0.9, yy + 0.15 - 0.28), 1.8, 0.56, facecolor="white", edgecolor="#222222", hatch="xxxx", linewidth=1.0))
+                ax.add_patch(Rectangle((x - 0.9, yy + 0.35 - 0.28), 1.8, 0.56, facecolor="white", edgecolor="#222222", hatch="xxxx", linewidth=1.0))
             else:
-                ax.plot([x], [yy + 0.15], marker=mk, color=colors.get(name, "white"), markeredgecolor="#222222", markersize=7 if mk == "o" else 11)
-            ax.text(x + 1.8, yy + 0.15, name, fontsize=7.5, va="center", ha="left")
+                ax.plot([x], [yy + 0.35], marker=mk, color=colors.get(name, "white"), markeredgecolor="#222222", markersize=7 if mk == "o" else 11)
+            ax.text(x + 1.8, yy + 0.35, name, fontsize=7.5, va="center", ha="left")
         fig.subplots_adjust(0.01, 0.01, 0.99, 0.99)
         _save(fig, out)
 
@@ -808,6 +980,15 @@ def draw_all(project, spec: dict, fig_dir: Path, scratch: Path) -> None:
         for f, w in layout(part):
             out = fig_dir / f"{f['id']}.pdf"
             kind = f["kind"]
+            if kind == "ring":
+                dets = f.get("detectors") or []
+                if len(dets) > 8:
+                    out.append(f"figure {fid}: {len(dets)} detectors (at most 8)")
+                if f.get("layout") not in (None, "ring", "barrel"):
+                    out.append(f"figure {fid}: layout {f.get('layout')!r} is neither ring nor barrel")
+                for m in (f.get("marks") or {}):
+                    if m not in dets:
+                        out.append(f"figure {fid}: marks names {m!r}, which is not in detectors")
             if kind == "bars":
                 draw_bars(f, w, 62.0 if w > HALF_MM else 80.0, out)
             elif kind == "ring":

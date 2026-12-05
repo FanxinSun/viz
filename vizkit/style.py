@@ -237,7 +237,7 @@ def rc() -> dict:
         "lines.linewidth": 1.4,
         "lines.markersize": 5,
         "image.cmap": SEQUENTIAL,
-        "pdf.fonttype": 3,
+        "pdf.fonttype": 3,  # TeX Gyre Heros is OpenType CFF (.otf); Type 3 embeds scalable vector Bezier paths without Poppler CFF/TrueType warnings
         "text.parse_math": False,  # text in a figure is literal: a title in the data such as "$e^+e^-\\rightarrow\\textrm{Hadrons}$" is no formula (mathtext failed the figure)
         "figure.dpi": 100,
         "savefig.dpi": DPI,

@@ -4,6 +4,7 @@ expectation, and the figure that says why there is nothing to draw."""
 from __future__ import annotations
 
 import math
+import textwrap
 from typing import List, Optional
 
 import numpy as np
@@ -26,7 +27,7 @@ def band_geometry(param, expect, scalar: bool) -> tuple:
     if geom is None:
         why = "no expectation yet" if kind == "watch" else f"the expectation kind '{kind}' has no drawing geometry"
         return None, None, None, f"{why}: nothing is shaded"
-    if geom["kind"] in ("reference", "band") and geom.get("lo") is not None:
+    if geom["kind"] in ("reference", "band", "null") and geom.get("lo") is not None:
         return float(np.asarray(geom["lo"], dtype=float).ravel()[0]), float(np.asarray(geom["hi"], dtype=float).ravel()[0]), "band", None
     if geom["kind"] == "bound":
         lo, hi = geom.get("lo"), geom.get("hi")
@@ -36,9 +37,29 @@ def band_geometry(param, expect, scalar: bool) -> tuple:
     return None, None, None, f"the expectation kind '{kind}' is not drawn as a band: nothing is shaded"
 
 
-def axis_label(param) -> str:
-    """The parameter's name, then its unit in parentheses."""
-    return f"{param.name} ({param.unit})" if param.unit else param.name
+def axis_label(param, wrap: int = 0) -> str:
+    """The parameter's name, then its unit in parentheses (wrapped onto multiple lines when ``wrap > 0``)."""
+    full = f"{param.name} ({param.unit})" if param.unit else param.name
+    if wrap > 0 and len(full) > wrap:
+        return "\n".join(textwrap.wrap(full, width=wrap, break_long_words=False, break_on_hyphens=False))
+    return full
+
+
+def set_header(ax, main_text: str, tag_text: str, right_text: Optional[str], max_chars: int = 58, right_size: float = 8.0) -> None:
+    """Place left and right axes titles without horizontal collision: when ``main_text   tag_text`` plus ``right_text`` exceeds
+    ``max_chars``, move ``tag_text`` onto the baseline across from ``right_text`` and wrap ``main_text`` above it."""
+    single = f"{main_text}   {tag_text}" if tag_text else main_text
+    right_len = (len(right_text) + 4) if right_text else 0
+    if tag_text and len(single) + right_len > max_chars:
+        top = "\n".join(textwrap.wrap(main_text, width=max_chars, break_long_words=False, break_on_hyphens=False))
+        left = f"{top}\n{tag_text}"
+    elif len(single) > max_chars:
+        left = "\n".join(textwrap.wrap(single, width=max_chars, break_long_words=False, break_on_hyphens=False))
+    else:
+        left = single
+    ax.set_title(left, loc="left")
+    if right_text:
+        ax.set_title(right_text, loc="right", fontsize=right_size, color="#444444")
 
 
 def positions(param, value: dict) -> tuple:

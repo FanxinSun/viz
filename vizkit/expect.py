@@ -484,8 +484,13 @@ def null(form, value, spec, ctx):
     if form.name == "scalar":
         k = float(spec["nsigma"])
         sigma = float(_unc(e)[0])
-        d = float(_ratio(e.val, np.array([k * sigma]), changed(e.val, np.zeros(1)))[0])
-        return _expect(d, f"|x| = {fmt(float(abs(e.val[0])))} against {fmt(k)} x {fmt(sigma)}", f"null ±{fmt(k)} sigma")
+        hw = np.array([k * sigma], dtype=float)
+        d = float(_ratio(e.val, hw, changed(e.val, np.zeros(1)))[0])
+        out = _expect(d, f"|x| = {fmt(float(abs(e.val[0])))} against {fmt(k)} x {fmt(sigma)}", f"null ±{fmt(k)} sigma")
+        if sigma > 0:
+            out.geometry = {"kind": "null", "ref": {"value": 0.0, "unc": 0.0}, "lo": -hw, "hi": hw, "halfwidth": hw,
+                            "outside": np.array([d > 1.0]), "d_elements": np.array([d])}
+        return out
     p_min = float(spec["p_min"])
     flat = bool(spec.get("flat", False))
     n = e.val.size

@@ -74,10 +74,13 @@
         "action_hints": {"type": "array", "items": {"$ref": "#/$defs/hint"}},
         "figures": {"type": "array", "items": {"type": "string"}},
         "view": {
-          "description": "how the parameter's figures are drawn; logy: auto (default), true or false",
+          "description": "how the parameter's figures are drawn; logy: auto (default), true or false; xlabel: optional x-axis label for F1 curves and vectors",
           "type": "object",
           "additionalProperties": false,
-          "properties": {"logy": {"oneOf": [{"type": "boolean"}, {"const": "auto"}]}}
+          "properties": {
+            "logy": {"oneOf": [{"type": "boolean"}, {"const": "auto"}]},
+            "xlabel": {"type": "string", "minLength": 1}
+          }
         },
         "checks": {
           "description": "opt-in checks of the build (sub-plan 2-6)",

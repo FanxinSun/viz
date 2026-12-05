@@ -191,6 +191,16 @@ class ExpectationDrawingTests(F2Case):
         self.assertEqual(r.notes, [])
         self.assertIn("expectation (shaded)", [t.get_text() for t in self.texts(r)[1].axes[0].get_legend().get_texts()])  # one swatch for every shaded expectation (C7)
 
+    def test_a_scalar_null_is_shaded_by_its_nsigma_tolerance(self):
+        entry = f"- id: a\n  name: a\n  form: scalar\n  how: {{reader: json, source: m.json, value: a.value, unc: a.unc}}\n  expectation: {{kind: 'null', nsigma: 3, {PROV}}}\n"
+        res = self.series(entry, [0.05, -0.02])  # unc = 0.1 -> +-0.3 band
+        _, r = self.f2(res, "a")
+        self.assertEqual(r.notes, [])
+        lo, hi = r.rows[0]["expect_lo"], r.rows[0]["expect_hi"]
+        self.assertAlmostEqual(lo, -0.3)
+        self.assertAlmostEqual(hi, 0.3)
+        self.assertIn("expectation (shaded)", [t.get_text() for t in self.texts(r)[1].axes[0].get_legend().get_texts()])
+
     def test_a_bound_is_a_line_and_an_absolute_bound_is_two(self):
         res = self.series(scalar_entry("a", "bound"), [5.0, 5.5])
         _, r = self.f2(res, "a")

@@ -24,7 +24,7 @@ from ..registry import register_view
 from ..residuals import residual_and_pulls
 from .base import Rendered
 from .common import (BAND_FILL, CRITICAL, axis_label, critical_outline, element_id, finite_or_nan, legend_if_any, no_value, padded_limits,
-                     positions, short, verdict_note)
+                     positions, set_header, short, verdict_note)
 
 
 def _yerr(value: Optional[dict], el):
@@ -175,8 +175,8 @@ def _line(ctx, d) -> Rendered:
     marked = _marked(ctx, d, geom, now.val)
 
     band_label = "tolerance band" if geom and geom["kind"] == "reference" else "band"
-    ylabel = axis_label(p)
-    xlabel = "element index" if kind == "index" else "x"
+    ylabel = axis_label(p, wrap=36)
+    xlabel = (p.view or {}).get("xlabel") or ("element index" if kind == "index" else "x")
     verdict = None if ctx.blind else verdict_note(d)
     layers = ["now"] + (["the reference"] if ref is not None else []) + ([band_label] if band_lo is not None else []) \
         + (["the previous iteration"] if prev is not None else []) + (["the locked baseline"] if base is not None else [])
@@ -187,15 +187,18 @@ def _line(ctx, d) -> Rendered:
             if not ctx.blind else "") + (", and how many sigma the lower panel says" if has_lower else "") + ".")
 
     def draw(fig):
-        gs = fig.add_gridspec(2 if has_lower else 1, 1, height_ratios=[3, 1.25] if has_lower else [1], hspace=0.07)
+        fig.set_layout_engine("constrained")
+        fig.get_layout_engine().set(hspace=0.05)
+        gs = fig.add_gridspec(2 if has_lower else 1, 1, height_ratios=[3, 1.25] if has_lower else [1])
         ax = fig.add_subplot(gs[0])
         step = float(np.median(np.diff(xc))) if n > 1 else 1.0
         width = (xhi - xlo) if kind == "bins" else np.full(n, 0.8 * step)
+        contiguous_bins = kind == "bins" and n >= 1 and np.allclose(xhi[:-1], xlo[1:])
         if band_lo is not None:
             if kind == "bins":
-                ax.bar(xlo, band_hi - band_lo, width=width, bottom=band_lo, align="edge", color=BAND_FILL, linewidth=0, label=band_label, zorder=1)
+                ax.bar(xlo, band_hi - band_lo, width=width, bottom=band_lo, align="edge", color=BAND_FILL, alpha=0.60, linewidth=0, label=band_label, zorder=1)
             else:
-                ax.bar(xc, band_hi - band_lo, width=width, bottom=band_lo, color=BAND_FILL, linewidth=0, label=band_label, zorder=1)
+                ax.bar(xc, band_hi - band_lo, width=width, bottom=band_lo, color=BAND_FILL, alpha=0.60, linewidth=0, label=band_label, zorder=1)
         if is_bound:
             lines = [(geom.get("hi"), "bound"), (geom.get("lo"), None)]
             for k, (v, lab) in enumerate(lines):
@@ -203,23 +206,29 @@ def _line(ctx, d) -> Rendered:
                     continue
                 for s in ((1, -1) if geom.get("abs") else (1,)):
                     ax.axhline(s * v, color="#666666", linestyle="--", linewidth=1.0, label=lab if (k == 0 and s == 1) else None, zorder=1)
-        # the elements of a vector are not a series: no line joins them, and the layers are told apart by marker
-        joined = kind != "index"
+        # only continuous point curves join centres with straight lines; binned histograms use stairs or horizontal bin bars
+        joined = kind == "points"
         if base is not None:
             st = series.role("baseline")
-            ax.plot(xc, base.val, color=st.color, linestyle=st.linestyle if joined else "none", marker=st.marker if joined else "D",
-                    markerfacecolor="none", markersize=6, label=f"baseline ({d.baseline_id})", zorder=2)
+            if contiguous_bins:
+                ax.stairs(base.val, np.r_[xlo, xhi[-1]], color=st.color, linestyle=st.linestyle, linewidth=1.3, label=f"baseline ({d.baseline_id})", zorder=2)
+            else:
+                ax.plot(xc, base.val, color=st.color, linestyle=st.linestyle if joined else "none", marker=st.marker if joined else "D",
+                        markerfacecolor="none", markersize=6, label=f"baseline ({d.baseline_id})", zorder=2)
         if prev is not None:
             st = series.role("previous")
-            ax.plot(xc, prev.val, color=st.color, linestyle=st.linestyle if joined else "none", marker=st.marker if joined else "s",
-                    markerfacecolor="none", markersize=6, label=f"previous ({d.previous_id})", zorder=3)
+            if contiguous_bins:
+                ax.stairs(prev.val, np.r_[xlo, xhi[-1]], color=st.color, linestyle=st.linestyle, linewidth=1.3, label=f"previous ({d.previous_id})", zorder=3)
+            else:
+                ax.plot(xc, prev.val, color=st.color, linestyle=st.linestyle if joined else "none", marker=st.marker if joined else "s",
+                        markerfacecolor="none", markersize=6, label=f"previous ({d.previous_id})", zorder=3)
         st = series.role("now")
         ax.errorbar(xc, now.val, xerr=half, yerr=_yerr(d.value, now), color=st.color, linestyle=st.linestyle if joined else "none", marker=st.marker,
-                    markersize=4, label=f"now ({ctx.iteration})", zorder=4)
+                    markersize=4.5, elinewidth=1.15, capsize=2.0 if kind == "bins" else 0, label=f"now ({ctx.iteration})", zorder=4)
         if ref is not None:
             st = series.role("reference")
-            ax.errorbar(xc, ref.val, xerr=half, yerr=_yerr(geom["ref"], ref), color=st.color, linestyle="none", marker=st.marker, markersize=4,
-                        label="reference", zorder=5)
+            ax.errorbar(xc, ref.val, xerr=half, yerr=_yerr(geom["ref"], ref), color=st.color, linestyle="none", marker=st.marker, markersize=4.5,
+                        elinewidth=1.15, capsize=2.0 if kind == "bins" else 0, label="reference", zorder=5)
         if len(out_idx):
             critical_outline(ax, xc[out_idx], now.val[out_idx])
         if use_log:
@@ -233,9 +242,7 @@ def _line(ctx, d) -> Rendered:
         if kind == "index":
             ax.set_xticks(range(n))
         ax.set_ylabel(ylabel)
-        ax.set_title(f"{p.name}   [{p.id}]   {ctx.iteration}", loc="left")
-        if verdict:
-            ax.set_title(verdict, loc="right", fontsize=8, color="#444444")
+        set_header(ax, p.name, f"[{p.id}]   {ctx.iteration}", verdict, max_chars=58)
         legend_if_any(ax, loc="best")
         if has_lower:
             ax2 = fig.add_subplot(gs[1], sharex=ax)
@@ -243,10 +250,10 @@ def _line(ctx, d) -> Rendered:
             if ref is not None:
                 if hw_sig is not None:
                     if kind == "bins":
-                        ax2.bar(xlo, 2 * np.nan_to_num(hw_sig), width=width, bottom=-np.nan_to_num(hw_sig), align="edge", color=BAND_FILL, linewidth=0, zorder=1)
+                        ax2.bar(xlo, 2 * np.nan_to_num(hw_sig), width=width, bottom=-np.nan_to_num(hw_sig), align="edge", color=BAND_FILL, alpha=0.60, linewidth=0, zorder=1)
                     else:
-                        ax2.bar(xc, 2 * np.nan_to_num(hw_sig), width=width, bottom=-np.nan_to_num(hw_sig), color=BAND_FILL, linewidth=0, zorder=1)
-                ax2.bar(xc, finite_or_nan(pulls), width=width, color=style.PETROFF6[0], linewidth=0, zorder=3)
+                        ax2.bar(xc, 2 * np.nan_to_num(hw_sig), width=width, bottom=-np.nan_to_num(hw_sig), color=BAND_FILL, alpha=0.60, linewidth=0, zorder=1)
+                ax2.bar(xc, finite_or_nan(pulls), width=width, color=style.PETROFF6[0], alpha=0.82, edgecolor=style.PETROFF6[0], linewidth=0.85, zorder=3)
                 ax2.axhline(0, color="#555555", linewidth=0.8, zorder=2)
                 ax2.set_ylabel("pull (σ)")
                 y2 = finite_or_nan(pulls)
@@ -304,6 +311,7 @@ def _matrix(ctx, d) -> Rendered:
         from matplotlib.colors import Normalize, TwoSlopeNorm
         from matplotlib.patches import Rectangle
 
+        fig.set_layout_engine("constrained")
         ax = fig.add_subplot(1, 1, 1)
         if diverging:
             m = float(np.abs(vals).max())
@@ -323,10 +331,8 @@ def _matrix(ctx, d) -> Rendered:
         ax.set_yticks(range(r))
         ax.set_xlabel("column")
         ax.set_ylabel("row")
-        ax.set_title(f"{p.name}   [{p.id}]   {ctx.iteration}", loc="left")
-        if verdict:
-            ax.set_title(verdict, loc="right", fontsize=8, color="#444444")
-        fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04, label=axis_label(p))
+        set_header(ax, p.name, f"[{p.id}]   {ctx.iteration}", verdict, max_chars=48)
+        fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04, label=axis_label(p, wrap=32))
 
     look = "Cells with unexpected sizes or signs" + ("; cells that break the bound or band are outlined in red" if not ctx.blind else "") + "."
     return Rendered(title=f"{p.name} [{p.id}], {ctx.iteration}", caption=f"{p.name}: the {r}×{c} matrix now ({ctx.iteration}), values written in the cells.",
@@ -357,6 +363,7 @@ def _sample(ctx, d) -> Rendered:
     verdict = None if ctx.blind else verdict_note(d)
 
     def draw(fig):
+        fig.set_layout_engine("constrained")
         ax = fig.add_subplot(1, 1, 1)
         centres = (edges[:-1] + edges[1:]) / 2.0
         st = series.role("now")
@@ -371,12 +378,10 @@ def _sample(ctx, d) -> Rendered:
         if "reference" in dens:
             sr = series.role("reference")
             ax.stairs(dens["reference"], edges, color=sr.color, linewidth=1.4, label=f"reference sample, n = {ref.size}")
-        ax.set_xlabel(axis_label(p))
+        ax.set_xlabel(axis_label(p, wrap=44))
         ax.set_ylabel("density")
-        ax.set_title(f"{p.name}   [{p.id}]   {ctx.iteration}", loc="left")
+        set_header(ax, p.name, f"[{p.id}]   {ctx.iteration}", verdict, max_chars=58)
         legend_if_any(ax, loc="best")
-        if verdict:
-            ax.set_title(verdict, loc="right", fontsize=8, color="#444444")
 
     return Rendered(title=f"{p.name} [{p.id}] against its reference sample, {ctx.iteration}",
                     caption=f"{p.name}: density histograms in {N_DENSITY_BINS} bins of now" + (", the reference sample" if ref is not None else "")

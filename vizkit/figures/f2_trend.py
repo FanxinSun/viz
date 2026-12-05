@@ -23,7 +23,7 @@ from .. import style
 from ..forms.base import plots_value
 from ..registry import register_view
 from .base import Rendered
-from .common import BAND_FILL, axis_label, band_geometry, padded_limits
+from .common import BAND_FILL, axis_label, band_geometry, padded_limits, set_header
 
 NEUTRAL = style.BLIND_POINT["color"]
 SCATTER_RING = 170
@@ -57,7 +57,9 @@ def _legend_entries(ctx, pts: List[dict], band_kind: Optional[str], d, scalar: b
     from matplotlib.patches import Patch
 
     def mark(color, marker, filled=True, ls="none"):
-        return Line2D([], [], color=color, marker=marker, linestyle=ls, markersize=6, markerfacecolor=color if filled else "none")
+        edge = "#5c5c61" if (not filled and color == style.STATUS["neutral"]) else color
+        return Line2D([], [], color=color, marker=marker, linestyle=ls, markersize=6.5,
+                      markerfacecolor=color if filled else "white", markeredgecolor=edge, markeredgewidth=1.6)
 
     entries: Dict[str, object] = {}
     keys = {p["key"] for p in pts if p["key"] is not None}
@@ -74,7 +76,7 @@ def _legend_entries(ctx, pts: List[dict], band_kind: Optional[str], d, scalar: b
         if any(p["disagrees"] for p in pts):
             entries["eye disagrees"] = Line2D([], [], color="black", marker="o", linestyle="none", markersize=9, markerfacecolor="none")
     if band_kind == "band" or band_kind == "tolerance":
-        entries[style.EXPECTATION_LABEL] = Patch(facecolor=BAND_FILL, edgecolor="#b5b5b5", linewidth=0.8)  # one swatch: a band, a reference with its tolerance, d <= 1
+        entries[style.EXPECTATION_LABEL] = Patch(facecolor=BAND_FILL, alpha=0.55, edgecolor="#b5b5b5", linewidth=0.8)  # one swatch: a band, a reference with its tolerance, d <= 1
     elif band_kind == "limits":
         entries["bound"] = Line2D([], [], color="#666666", linestyle="--")
     if any(p["baseline"] for p in pts):
@@ -105,10 +107,12 @@ def _limits(d, pts: List[dict], scalar: bool) -> tuple:
             # An edge of the expectation is shown when it lies within REACH data spans of the data: zooming in on jitter that is
             # small against the band would make it look larger than it is (the eye is misled by the axis).
             d_lo, d_hi = float(np.nanmin(data_lo)), float(np.nanmax(data_hi))
-            scale = max(d_hi - d_lo, 0.05 * max(abs(d_lo), abs(d_hi)), 1e-12)
+            scale = max(d_hi - d_lo, 0.20 * max(abs(d_lo), abs(d_hi)), 1e-12)
             for edge in (lo, hi):
                 if edge is not None and d_lo - REACH * scale <= edge <= d_hi + REACH * scale:
                     arrays.append(np.array([edge]))
+            if band_kind == "limits" and lo is None and hi is not None and hi > 0 and d_lo >= 0 and d_lo - REACH * scale <= hi <= d_hi + REACH * scale:
+                arrays.append(np.array([0.0]))
         lim = padded_limits(arrays, log=use_log, pad=0.10)
     else:
         top = max([1.0] + [float(v) for v in finite]) * 1.25
@@ -144,7 +148,7 @@ def _far_text(far: tuple, short_form: bool) -> str:
     return f"expectation {shown} lies {where} the plotted range" if where != "around" else f"expectation {shown} lies on both sides of the plotted range"
 
 
-def _draw_trend(ax, ctx, d, pts: List[dict], compact: bool) -> Dict[str, object]:
+def _draw_trend(ax, ctx, d, pts: List[dict], compact: bool, ywrap: int = 38) -> Dict[str, object]:
     """Draw one parameter's trend on ``ax``; returns the legend entries it needs."""
     p = d.param
     scalar = plots_value(p)
@@ -154,6 +158,11 @@ def _draw_trend(ax, ctx, d, pts: List[dict], compact: bool) -> Dict[str, object]
     inf_idx = [q["i"] for q in pts if q["known"] and q["y"] is not None and math.isinf(q["y"])]
     unknown_idx = [q["i"] for q in pts if not q["known"]]
     lo, hi, band_kind, _ = _band_of(d, scalar)
+    ref_val = None
+    if scalar and d.expect is not None and isinstance((d.expect.geometry or {}).get("ref"), dict):
+        rv = d.expect.geometry["ref"].get("value")
+        if isinstance(rv, (int, float)) and math.isfinite(float(rv)):
+            ref_val = float(rv)
     # ---- limits
     lim, use_log = _limits(d, pts, scalar)
     if lim:
@@ -169,7 +178,9 @@ def _draw_trend(ax, ctx, d, pts: List[dict], compact: bool) -> Dict[str, object]
                 bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.85, "pad": 1.5})
         band_kind = None
     if band_kind in ("band", "tolerance"):
-        ax.axhspan(lo, hi, color=BAND_FILL, zorder=0, linewidth=0)
+        ax.axhspan(lo, hi, color=BAND_FILL, alpha=0.55, zorder=0, linewidth=0)
+        if scalar and ref_val is not None:
+            ax.axhline(ref_val, color="#8a8a90", linestyle=(0, (4, 2.5)), linewidth=0.9, zorder=1)
         if not scalar:
             ax.axhline(1.0, color="#666666", linestyle="--", linewidth=1.0, zorder=1)
     elif band_kind == "limits":
@@ -192,10 +203,12 @@ def _draw_trend(ax, ctx, d, pts: List[dict], compact: bool) -> Dict[str, object]
             groups.setdefault(NEUTRAL if (ctx.blind or q["key"] is None) else q["key"], []).append(q["i"])
     for key, idx in groups.items():
         st = {"color": NEUTRAL, "marker": "o", "filled": True} if key == NEUTRAL else style.verdict_style(key)
+        edge = "#5c5c61" if key == "watch" else st["color"]
         idx = np.array(idx)
         ax.errorbar(xs[idx], ys[idx], yerr=unc[idx] if scalar and unc[idx].any() else None, linestyle="none", marker=st["marker"],
-                    color=st["color"], markerfacecolor=st["color"] if st["filled"] else "none", markersize=5 if compact else 6.5,
-                    markeredgewidth=1.4, elinewidth=1.0, capsize=0, zorder=4)
+                    color=st["color"], ecolor=edge, markeredgecolor=edge,
+                    markerfacecolor=st["color"] if st["filled"] else "white", markersize=5 if compact else 7.0,
+                    markeredgewidth=1.4 if compact else 1.7, elinewidth=1.0 if compact else 1.2, capsize=1.5 if compact else 2.5, zorder=4)
     for i in inf_idx:  # an infinite distance: an arrow at the top of the axis
         key = pts[i]["key"]
         color = NEUTRAL if ctx.blind or key is None else style.verdict_style(key)["color"]
@@ -214,7 +227,7 @@ def _draw_trend(ax, ctx, d, pts: List[dict], compact: bool) -> Dict[str, object]
     ax.set_xticks(ticks, [pts[i]["iteration"] for i in ticks], rotation=45 if (n > 6 and not compact) or n > 9 else 0, ha="right" if n > 6 else "center")
     ax.set_xlim(-0.5, n - 0.5)
     if not compact:
-        ax.set_ylabel(axis_label(p) if scalar else D_LABEL)
+        ax.set_ylabel(axis_label(p, wrap=ywrap) if scalar else D_LABEL)
         ax.set_xlabel("iteration")
     else:
         ax.tick_params(labelsize=7)
@@ -278,9 +291,8 @@ def f2_trend(ctx, spec) -> Rendered:
         fig.set_layout_engine("constrained")
         ax = fig.add_subplot(1, 1, 1)
         entries = _draw_trend(ax, ctx, d, pts, compact=False)
-        ax.set_title(f"{p.name}   [{p.id}]", loc="left")
-        if label:
-            ax.set_title(label + (f" · d = {d.now.d:.2f}" if d.now.d is not None and math.isfinite(d.now.d) else ""), loc="right", fontsize=8, color="#444444")
+        right = (label + (f" · d = {d.now.d:.2f}" if d.now.d is not None and math.isfinite(d.now.d) else "")) if label else None
+        set_header(ax, p.name, f"[{p.id}]", right, max_chars=58, right_size=8.0)
         if entries:
             ax.legend(list(entries.values()), list(entries), loc="best", ncol=1)
 
@@ -349,3 +361,120 @@ def f2_panel(ctx, spec) -> Rendered:
                     what_to_look_for="The whole watch list at a glance: which parameters moved, which sit outside their shaded expectation, which were never measured (×).",
                     params_served=pids, columns=columns, rows=rows, marked=marked, draw=draw, inputs=ctx.snapshot_files(),
                     figsize=(2.9 * ncols + 0.6, 2.3 * nrows + 1.0))
+
+
+def _csv_float(cell: Optional[str]) -> Optional[float]:
+    if cell is None or cell == "":
+        return None
+    if cell == "inf":
+        return math.inf
+    if cell == "-inf":
+        return -math.inf
+    return float(cell)
+
+
+def draw_brief_f2(project, watch_by_id: dict, fig_name: str, w_mm: float, h_mm: float, out) -> bool:
+    """Render a built ``F2-<param>`` figure at native ``(w_mm, h_mm)`` dimensions for ``viz brief`` using only viz's own
+    built card and CSV (``viz/out/figures/<fig_name>.json`` and ``.csv``), never reading any product file. Returns False when
+    the figure cannot be redrawn natively (e.g. text-only or missing CSV), in which case the caller copies the built PDF."""
+    import csv
+    import json
+    import re
+    from types import SimpleNamespace
+    import matplotlib
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
+    from .. import io
+
+    card_path = project.figures_dir / f"{fig_name}.json"
+    csv_path = project.figures_dir / f"{fig_name}.csv"
+    if not card_path.is_file() or not csv_path.is_file():
+        return False
+    card = json.loads(io.read_text_input(card_path))
+    pids = card.get("params_served") or []
+    if len(pids) != 1 or pids[0] not in watch_by_id:
+        return False
+    p = watch_by_id[pids[0]]
+    reader = csv.DictReader([ln for ln in io.read_text_input(csv_path).split("\n") if ln != ""])
+    fieldnames = list(reader.fieldnames or [])
+    raw_rows = list(reader)
+    if not raw_rows or "iteration" not in fieldnames:
+        return False
+    blind = "verdict" not in fieldnames
+    pts: List[dict] = []
+    for idx, r in enumerate(raw_rows):
+        verdict = (r.get("verdict") or None) if not blind else None
+        within_s = r.get("within")
+        within = True if within_s == "true" else (False if within_s == "false" else None)
+        key = None if (blind or verdict is None) else style.verdict_key(verdict, within)
+        pts.append({
+            "i": int(r["x"]) if r.get("x") not in (None, "") else idx,
+            "iteration": r["iteration"],
+            "known": r.get("known") == "true",
+            "y": _csv_float(r.get("y")),
+            "unc": _csv_float(r.get("unc")),
+            "d": _csv_float(r.get("d")),
+            "key": key,
+            "verdict": verdict,
+            "within": within,
+            "disagrees": r.get("eye_disagrees") == "true",
+            "baseline": r.get("baseline") == "true",
+        })
+    if all(q["y"] is None for q in pts):
+        return False
+
+    scalar = plots_value(p)
+    elo = _csv_float(raw_rows[0].get("expect_lo"))
+    ehi = _csv_float(raw_rows[0].get("expect_hi"))
+    ekind = p.expectation["kind"]
+    geom = None
+    if scalar:
+        if ekind in ("reference", "band", "null") and elo is not None and ehi is not None:
+            raw_ref = p.expectation.get("ref")
+            if ekind == "null":
+                rval = 0.0
+            elif isinstance(raw_ref, dict) and isinstance(raw_ref.get("value"), (int, float)):
+                rval = float(raw_ref["value"])
+            elif isinstance(raw_ref, (int, float)) and not isinstance(raw_ref, bool):
+                rval = float(raw_ref)
+            else:
+                rval = None
+            geom = {"kind": ekind, "lo": np.array([elo]), "hi": np.array([ehi]),
+                    "ref": {"value": rval} if rval is not None else None}
+        elif ekind == "bound":
+            geom = {"kind": "bound", "lo": p.expectation.get("lo"), "hi": p.expectation.get("hi"),
+                    "abs": bool(p.expectation.get("abs", False))}
+    ref_disp = ekind
+    for note in card.get("notes") or []:
+        m = re.match(r"^expectation (.+) lies (?:above|below|on both sides of) the plotted range", str(note))
+        if m:
+            ref_disp = m.group(1)
+            break
+    expect_obj = None if (geom is None and ekind in ("watch", "direction", "stage_consistency")) else SimpleNamespace(geometry=geom, ref_display=ref_disp)
+    now_pt = pts[-1]
+    ctx_shim = SimpleNamespace(blind=blind)
+    d_shim = SimpleNamespace(param=p, expect=expect_obj, now=SimpleNamespace(verdict=now_pt["verdict"], within=now_pt["within"], d=now_pt["d"]))
+
+    small = w_mm <= 60.0
+    rc = {
+        **style.rc(),
+        "font.size": 6.8 if small else 7.8,
+        "axes.titlesize": 7.2 if small else 8.0,
+        "axes.labelsize": 6.8 if small else 7.8,
+        "xtick.labelsize": 6.5 if small else 7.3,
+        "ytick.labelsize": 6.5 if small else 7.3,
+        "legend.fontsize": 6.2 if small else 7.0,
+    }
+    label = _verdict_label(ctx_shim, d_shim)
+    right = (label + (f" · d = {now_pt['d']:.2f}" if now_pt["d"] is not None and math.isfinite(now_pt["d"]) else "")) if label else None
+    with matplotlib.rc_context(rc):
+        fig = Figure(figsize=(w_mm / 25.4, h_mm / 25.4))
+        FigureCanvasAgg(fig)
+        fig.set_layout_engine("constrained")
+        ax = fig.add_subplot(1, 1, 1)
+        entries = _draw_trend(ax, ctx_shim, d_shim, pts, compact=False, ywrap=20 if small else 26)
+        set_header(ax, p.name, f"[{p.id}]", right, max_chars=24 if small else 35, right_size=6.5 if small else 7.2)
+        if entries:
+            ax.legend(list(entries.values()), list(entries), loc="best", ncol=1)
+        fig.savefig(out, format="pdf", metadata={"Creator": None, "Producer": None, "CreationDate": None, "ModDate": None})
+    return True

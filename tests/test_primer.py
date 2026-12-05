@@ -421,6 +421,12 @@ class KindsTests(TempCase):
         t = self.draw(primer.draw_ring, f, 86, 85)
         for w in ("AA", "BB", "CC", "DD", "found here", "tested here"):
             self.assertIn(w, t)
+        # Five subsystems in both ring and barrel layouts render every subsystem without silent drop
+        f5 = {"detectors": ["Beam", "VXD", "CDC", "CRID", "LAC"], "marks": {"Beam": "axis", "LAC": "calorimeter"}}
+        for mode in ("ring", "barrel"):
+            t5 = self.draw(primer.draw_ring, {**f5, "layout": mode}, 86, 75)
+            for w in ("Beam", "VXD", "CDC", "CRID", "LAC", "axis", "calorimeter"):
+                self.assertIn(w, t5, (mode, w))
 
     def test_bars_values_gap_annotation_and_totals(self):
         f = {"ylabel": "events", "groups": ["g1", "g2", "g3"], "series": [{"name": "one", "values": [1.5, 20, 33]}, {"name": "two", "values": [2.5, None, 44]}],
