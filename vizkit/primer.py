@@ -587,7 +587,7 @@ def draw_ring(f: dict, w: float, h: float, out: Path) -> None:
     mode = f.get("layout", "ring")
     shapes = ["*", "D", "^", "s", "o", "P", "v", "X"]
     marker_of = {name: shapes[k % len(shapes)] for k, name in enumerate(marks)}
-    slots = (1, 2, 4, 6, 3, 5)
+    slots = (1, 2, 4, 6, 5, 3)  # avoid verdict red (slot 3) on 1..5 layer schematics
     color_of = {name: style.slot_color(slots[k % len(slots)]) for k, name in enumerate(marks)}
 
     with mpl.rc_context(style.rc()):
