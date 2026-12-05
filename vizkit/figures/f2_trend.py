@@ -57,9 +57,10 @@ def _legend_entries(ctx, pts: List[dict], band_kind: Optional[str], d, scalar: b
     from matplotlib.patches import Patch
 
     def mark(color, marker, filled=True, ls="none"):
-        edge = "#5c5c61" if (not filled and color == style.STATUS["neutral"]) else color
-        return Line2D([], [], color=color, marker=marker, linestyle=ls, markersize=6.5,
-                      markerfacecolor=color if filled else "white", markeredgecolor=edge, markeredgewidth=1.6)
+        edge = "#2f3542" if (not filled and color == style.STATUS["neutral"]) else color
+        face = color if filled else ("#e8eef7" if color == style.STATUS["neutral"] else "white")
+        return Line2D([], [], color=color, marker=marker, linestyle=ls, markersize=7.0,
+                      markerfacecolor=face, markeredgecolor=edge, markeredgewidth=1.9)
 
     entries: Dict[str, object] = {}
     keys = {p["key"] for p in pts if p["key"] is not None}
@@ -78,7 +79,7 @@ def _legend_entries(ctx, pts: List[dict], band_kind: Optional[str], d, scalar: b
     if band_kind == "band" or band_kind == "tolerance":
         entries[style.EXPECTATION_LABEL] = Patch(facecolor=BAND_FILL, alpha=0.55, edgecolor="#b5b5b5", linewidth=0.8)  # one swatch: a band, a reference with its tolerance, d <= 1
     elif band_kind == "limits":
-        entries["bound"] = Line2D([], [], color="#666666", linestyle="--")
+        entries["bound"] = Line2D([], [], color="#333333", linestyle="--", linewidth=1.35)
     if any(p["baseline"] for p in pts):
         entries["baseline"] = Line2D([], [], color=style.REFERENCE_LINE, linestyle=":")
     return entries
@@ -184,9 +185,20 @@ def _draw_trend(ax, ctx, d, pts: List[dict], compact: bool, ywrap: int = 38) -> 
         if not scalar:
             ax.axhline(1.0, color="#666666", linestyle="--", linewidth=1.0, zorder=1)
     elif band_kind == "limits":
-        for edge in (lo, hi):
+        ymin, ymax = ax.get_ylim()
+        for is_hi, edge in ((False, lo), (True, hi)):
             if edge is not None:
-                ax.axhline(edge, color="#666666", linestyle="--", linewidth=1.0, zorder=1)
+                ax.axhline(edge, color="#333333", linestyle="--", linewidth=1.35, zorder=1)
+                if not compact:
+                    if is_hi and edge < ymax:
+                        ax.axhspan(edge, ymax, color="#f3e8e8", alpha=0.55, zorder=0, linewidth=0)
+                    elif (not is_hi) and edge > ymin:
+                        ax.axhspan(ymin, edge, color="#f3e8e8", alpha=0.55, zorder=0, linewidth=0)
+                    sym = "≤" if is_hi else "≥"
+                    va = "top" if is_hi else "bottom"
+                    dy = -0.025 * (ymax - ymin) if is_hi else 0.025 * (ymax - ymin)
+                    ax.text(n - 0.54, edge + dy, f"bound {sym} {edge:g}", ha="right", va=va, fontsize=7.0, color="#333333",
+                            bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.85, "pad": 1.0}, zorder=5)
     # ---- the baseline
     base = [q["i"] for q in pts if q["baseline"]]
     for i in base:
@@ -203,12 +215,19 @@ def _draw_trend(ax, ctx, d, pts: List[dict], compact: bool, ywrap: int = 38) -> 
             groups.setdefault(NEUTRAL if (ctx.blind or q["key"] is None) else q["key"], []).append(q["i"])
     for key, idx in groups.items():
         st = {"color": NEUTRAL, "marker": "o", "filled": True} if key == NEUTRAL else style.verdict_style(key)
-        edge = "#5c5c61" if key == "watch" else st["color"]
+        edge = "#2f3542" if key == "watch" else st["color"]
+        face = st["color"] if st["filled"] else ("#e8eef7" if key == "watch" else "white")
         idx = np.array(idx)
         ax.errorbar(xs[idx], ys[idx], yerr=unc[idx] if scalar and unc[idx].any() else None, linestyle="none", marker=st["marker"],
                     color=st["color"], ecolor=edge, markeredgecolor=edge,
-                    markerfacecolor=st["color"] if st["filled"] else "white", markersize=5 if compact else 7.0,
-                    markeredgewidth=1.4 if compact else 1.7, elinewidth=1.0 if compact else 1.2, capsize=1.5 if compact else 2.5, zorder=4)
+                    markerfacecolor=face, markersize=5.2 if compact else 7.5,
+                    markeredgewidth=1.5 if compact else 2.0, elinewidth=1.1 if compact else 1.4, capsize=1.5 if compact else 3.0, zorder=4)
+    if scalar and not compact and n == 1 and len(ys) == 1 and math.isfinite(ys[0]):
+        ymin, ymax = ax.get_ylim()
+        val_txt = f"{ys[0]:.4g}" if unc[0] == 0 else f"{ys[0]:.4g} ± {unc[0]:.2g}"
+        ax.text(0.08, ys[0] + (0.04 * (ymax - ymin) if unc[0] == 0 else 0.0), val_txt, ha="left", va="center",
+                fontsize=7.3, fontweight="bold", color="#22262e",
+                bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.82, "pad": 1.0}, zorder=6)
     for i in inf_idx:  # an infinite distance: an arrow at the top of the axis
         key = pts[i]["key"]
         color = NEUTRAL if ctx.blind or key is None else style.verdict_style(key)["color"]
