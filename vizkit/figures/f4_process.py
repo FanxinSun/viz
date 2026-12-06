@@ -25,6 +25,7 @@ from .. import steps as steps_mod
 from .. import style
 from ..registry import register_view
 from ..text import cut_words, wrap_ids
+from . import craft
 from .base import FigureSpec, Rendered
 from .common import BAND_FILL
 from .context import FigureContext
@@ -119,6 +120,8 @@ def f4_board(ctx, spec) -> Rendered:
         ax.set_ylim(n + 0.4, -0.9)
         ax.axis("off")
         for i, row in enumerate(rows):
+            if i % 2 == 0:
+                ax.axhspan(i - 0.45, i + 0.45, color="#f7f9fc", zorder=0, linewidth=0)
             color, marker, filled = STEP_STYLE[row["status"]]
             x = 0.02 + 0.035 * row["depth"]
             ax.plot([x], [i], marker=marker, color=color, markerfacecolor=color if filled else "none", markersize=8, markeredgewidth=1.6, linestyle="none", clip_on=False)
@@ -130,7 +133,7 @@ def f4_board(ctx, spec) -> Rendered:
         handles = [Line2D([], [], marker=m, color=c, markerfacecolor=c if f else "none", markersize=7, markeredgewidth=1.4, linestyle="none", label=f"{STATUS_WORDS[s]} ({counts[s]})")
                    for s, (c, m, f) in STEP_STYLE.items() if s in counts]
         ax.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, -0.02), ncol=min(len(handles), 4), fontsize=8, frameon=False)
-        ax.set_title("the steps and their states", loc="left", fontsize=10)
+        ax.set_title("the steps and their states", loc="left", fontsize=10.5, fontweight="bold")
 
     return Rendered(title="the step board", caption="Every step of the steps ledger as a tree by parent, with its state as a marker and a word; a blocked step names what blocks it. "
                     "The tree is a layout: it does not say which step comes first.",
@@ -160,20 +163,26 @@ def f4_burnup(ctx, spec) -> Rendered:
     def draw(fig):
         import matplotlib.dates as mdates
 
+        fig.set_layout_engine("constrained")
         ax = fig.add_subplot(1, 1, 1)
         xs = [mdates.date2num(d) for d in days]
         known = [r["steps_known"] for r in rows]
         closed = [r["steps_closed"] for r in rows]
-        ax.step(xs, known, where="post", color=style.PETROFF6[1], linewidth=1.6, label="steps known (first dated)")
-        ax.step(xs, closed, where="post", color=style.PETROFF6[0], linewidth=1.6, label="steps closed")
-        ax.axhline(len(recs), color=style.REFERENCE_LINE, linestyle="--", linewidth=1.0, label=f"steps in the ledger now ({len(recs)})")
-        ax.set_ylim(0, max(len(recs), max(known or [0])) * 1.12 + 0.5)
+        ax.step(xs, known, where="post", color=style.PETROFF6[1], linewidth=1.7, label="steps known (first dated)")
+        ax.step(xs, closed, where="post", color=style.PETROFF6[0], linewidth=1.8, label="steps closed")
+        ax.fill_between(xs, closed, step="post", color=style.PETROFF6[0], alpha=0.14)
+        ax.axhline(len(recs), color=style.REFERENCE_LINE, linestyle="--", linewidth=1.1, label=f"steps in the ledger now ({len(recs)})")
+        ax.set_ylim(0, max(len(recs), max(known or [0])) * 1.22 + 0.5)
         ax.set_xlim(xs[0] - 0.5, xs[-1] + 0.5)
         ax.xaxis.set_major_locator(mdates.AutoDateLocator(minticks=2, maxticks=7))
         ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y-%m-%d"))
         ax.set_ylabel("steps")
-        ax.set_title("burn-up of the steps", loc="left")
-        ax.legend(loc="upper left", fontsize=8)
+        ax.set_title("burn-up of the steps", loc="left", fontweight="bold")
+        total_now = len(recs)
+        closed_now = closed[-1] if closed else 0
+        pct_closed = (100.0 * closed_now / total_now) if total_now > 0 else 0.0
+        craft.stat_box(ax, [f"closed: {closed_now}/{total_now} ({pct_closed:.0f}%)"], loc="upper right", kind="info", fontsize=7.8)
+        craft.styled_legend(ax, loc="upper left", fontsize=8.0)
 
     if not rows:
         return Rendered(title="the burn-up: no dated step", caption="No step has an opened or closed date yet, so there is nothing to plot over time.", what_to_look_for="",
@@ -203,18 +212,19 @@ def f4_passes(ctx, spec) -> Rendered:
     def draw(fig):
         from matplotlib.ticker import MaxNLocator
 
+        fig.set_layout_engine("constrained")
         ax = fig.add_subplot(1, 1, 1)
         ys = np.arange(len(rows))
         colors = [style.PETROFF6[1] if r["passes"] > 1 else style.PETROFF6[0] for r in rows]
         ax.barh(ys, [r["passes"] for r in rows], color=colors, height=0.6, zorder=3)
         for y, r in zip(ys, rows):
-            ax.text(r["passes"] + 0.05, y, str(r["passes"]), va="center", fontsize=8)
+            ax.text(r["passes"] + 0.06, y, str(r["passes"]), va="center", fontsize=8.2, fontweight="bold")
         ax.set_yticks(ys, [r["step"] for r in rows])
         ax.invert_yaxis()
         ax.set_xlabel("passes (round-trips)")
-        ax.set_xlim(0, max(r["passes"] for r in rows) * 1.15 + 0.5)
+        ax.set_xlim(0, max(r["passes"] for r in rows) * 1.18 + 0.5)
         ax.xaxis.set_major_locator(MaxNLocator(integer=True))
-        ax.set_title("round-trips per step", loc="left")
+        ax.set_title("round-trips per step", loc="left", fontweight="bold")
 
     return _bars(ctx, spec, "F4-passes", "round-trips per step", "How many times each step was done (passes); orange where it was done more than once.",
                  "Steps that went round more than once: a step that keeps coming back is one whose acceptance is not clear.", ["step", "title", "passes", "status"], rows, marked, draw)
@@ -232,23 +242,29 @@ def f4_compute(ctx, spec) -> Rendered:
             marked.append({"element": r["id"], "label": "over budget", "reason": f"used {u:g} s of {a:g} s approved: {over:g} s over"})
 
     def draw(fig):
+        fig.set_layout_engine("constrained")
         ax = fig.add_subplot(1, 1, 1)
         ys = np.arange(len(rows))
         h = 0.34
         ax.barh(ys - h / 2, [r["approved_s"] or 0 for r in rows], height=h, color=BAND_FILL, edgecolor="#9c9ca1", label="approved", zorder=2)
         bars = ax.barh(ys + h / 2, [r["used_s"] or 0 for r in rows], height=h, color=style.PETROFF6[0], label="used", zorder=3)
+        top = max([v for r in rows for v in (r["approved_s"], r["used_s"]) if v is not None] + [1.0])
         for bar, r in zip(bars, rows):
+            u, a = r["used_s"], r["approved_s"]
             if r["over_s"]:
                 bar.set_hatch("///")
                 bar.set_edgecolor(style.PETROFF6[1])
-                ax.text(r["used_s"], bar.get_y() + h / 2, f"  over by {r['over_s']:g} s", va="center", fontsize=8, color="#333333")
+                ax.text((u or 0) + 0.015 * top, bar.get_y() + h / 2, f"{u:g} s (over by {r['over_s']:g} s)", va="center", fontsize=7.8,
+                        fontweight="bold", color="#8b0000")
+            elif u is not None:
+                pct = f" ({100.0 * u / a:.0f}%)" if a and a > 0 else ""
+                ax.text(u + 0.015 * top, bar.get_y() + h / 2, f"{u:g} s{pct}", va="center", fontsize=7.6, color="#2b303a")
         ax.set_yticks(ys, [r["step"] for r in rows])
         ax.invert_yaxis()
-        top = max([v for r in rows for v in (r["approved_s"], r["used_s"]) if v is not None] + [1.0])
-        ax.set_xlim(0, top * 1.3)  # room for the "over by" label
+        ax.set_xlim(0, top * 1.42)  # room for the value and "over by" labels
         ax.set_xlabel("compute (s)")
-        ax.set_title("compute used against approved", loc="left")
-        ax.legend(loc="upper right", fontsize=8)
+        ax.set_title("compute used against approved", loc="left", fontweight="bold")
+        craft.styled_legend(ax, loc="upper right", fontsize=8.0)
 
     return _bars(ctx, spec, "F4-compute", "compute used against approved", "Compute used and compute approved for each step (seconds); a step that used more than was approved is hatched and labelled.",
                  "Overruns: steps that spent more than the user approved.", ["step", "approved_s", "used_s", "over_s"], rows, marked, draw)

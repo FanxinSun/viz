@@ -48,11 +48,11 @@ NUMBERISH = re.compile(r"^[+\-]?[\d.,]+([eE][+\-]?\d+)?%?$")  # 0.9355, 2026-11-
 PREAMBLE = r"""\documentclass[10pt,a4paper]{article}
 \usepackage[a4paper,margin=16mm,headheight=14pt,footskip=10mm]{geometry}
 \usepackage{fontspec}
-\setmainfont{TeX Gyre Heros}
-\setsansfont{TeX Gyre Heros}
-\setmonofont{TeX Gyre Cursor}[Scale=MatchLowercase]
+\setmainfont{texgyreheros-regular.otf}[BoldFont=texgyreheros-bold.otf,ItalicFont=texgyreheros-italic.otf,BoldItalicFont=texgyreheros-bolditalic.otf]
+\setsansfont{texgyreheros-regular.otf}[BoldFont=texgyreheros-bold.otf,ItalicFont=texgyreheros-italic.otf,BoldItalicFont=texgyreheros-bolditalic.otf]
+\setmonofont{texgyrecursor-regular.otf}[BoldFont=texgyrecursor-bold.otf,ItalicFont=texgyrecursor-italic.otf,BoldItalicFont=texgyrecursor-bolditalic.otf,Scale=MatchLowercase]
 \renewcommand{\familydefault}{\sfdefault}
-\newfontfamily\fallbackfont{DejaVu Sans}
+\newfontfamily\fallbackfont{DejaVuSans.ttf}
 \usepackage{longtable,array,graphicx,fancyhdr,pdflscape,enumitem,xcolor}
 \usepackage[hidelinks]{hyperref}
 \setlength{\parindent}{0pt}
@@ -98,10 +98,21 @@ def _main_font_path() -> Optional[str]:
     return out or None
 
 
+def _fallback_font_path() -> Optional[str]:
+    if Path(FALLBACK_FONT).is_file():
+        return FALLBACK_FONT
+    try:
+        out = subprocess.run(["kpsewhich", "DejaVuSans.ttf"], capture_output=True, text=True, timeout=20).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return out or None
+
+
 @functools.lru_cache(maxsize=None)
 def coverage() -> Tuple[Optional[frozenset], Optional[frozenset]]:
     main = _main_font_path()
-    return (_cmap(main) if main else None), (_cmap(FALLBACK_FONT) if Path(FALLBACK_FONT).is_file() else None)
+    fb = _fallback_font_path()
+    return (_cmap(main) if main else None), (_cmap(fb) if fb else None)
 
 
 def tex_char(ch: str) -> str:

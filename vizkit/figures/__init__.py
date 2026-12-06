@@ -12,4 +12,5 @@ module in ``viz/local/`` registers a view with::
 """
 
 from ..registry import register_view  # noqa: F401
+from . import craft  # noqa: F401
 from .base import FigureSpec, Rendered, csv_cell, drawn_texts, text_only  # noqa: F401

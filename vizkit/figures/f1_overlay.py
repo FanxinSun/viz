@@ -22,6 +22,7 @@ from .. import style
 from ..errors import FormError, VizError
 from ..registry import register_view
 from ..residuals import residual_and_pulls
+from . import craft
 from .base import Rendered
 from .common import (BAND_FILL, CRITICAL, axis_label, critical_outline, element_id, finite_or_nan, legend_if_any, no_value, padded_limits,
                      positions, set_header, short, verdict_note)
@@ -188,7 +189,7 @@ def _line(ctx, d) -> Rendered:
 
     def draw(fig):
         fig.set_layout_engine("constrained")
-        fig.get_layout_engine().set(hspace=0.05)
+        fig.get_layout_engine().set(hspace=0.07)
         gs = fig.add_gridspec(2 if has_lower else 1, 1, height_ratios=[3, 1.25] if has_lower else [1])
         ax = fig.add_subplot(gs[0])
         step = float(np.median(np.diff(xc))) if n > 1 else 1.0
@@ -224,11 +225,12 @@ def _line(ctx, d) -> Rendered:
                         markerfacecolor="none", markersize=6, label=f"previous ({d.previous_id})", zorder=3)
         st = series.role("now")
         ax.errorbar(xc, now.val, xerr=half, yerr=_yerr(d.value, now), color=st.color, linestyle=st.linestyle if joined else "none", marker=st.marker,
-                    markersize=4.5, elinewidth=1.15, capsize=2.0 if kind == "bins" else 0, label=f"now ({ctx.iteration})", zorder=4)
+                    markersize=5.2, markeredgecolor="white", markeredgewidth=0.7, elinewidth=1.2, capsize=2.0 if kind == "bins" else 0,
+                    label=f"now ({ctx.iteration})", zorder=4)
         if ref is not None:
             st = series.role("reference")
-            ax.errorbar(xc, ref.val, xerr=half, yerr=_yerr(geom["ref"], ref), color=st.color, linestyle="none", marker=st.marker, markersize=4.5,
-                        elinewidth=1.15, capsize=2.0 if kind == "bins" else 0, label="reference", zorder=5)
+            ax.errorbar(xc, ref.val, xerr=half, yerr=_yerr(geom["ref"], ref), color=st.color, linestyle="none", marker=st.marker, markersize=5.0,
+                        markeredgecolor="white", markeredgewidth=0.6, elinewidth=1.2, capsize=2.0 if kind == "bins" else 0, label="reference", zorder=5)
         if len(out_idx):
             critical_outline(ax, xc[out_idx], now.val[out_idx])
         if use_log:
@@ -236,14 +238,29 @@ def _line(ctx, d) -> Rendered:
         lim = padded_limits([now.val - (now.unc if now.unc is not None else 0), now.val + (now.unc if now.unc is not None else 0)]
                             + [a.val for a in (ref, prev, base) if a is not None]
                             + ([ref.val - ref.unc, ref.val + ref.unc] if ref is not None and ref.unc is not None else [])
-                            + ([band_lo, band_hi] if band_lo is not None else []), log=use_log)
+                            + ([band_lo, band_hi] if band_lo is not None else []), log=use_log, pad=0.07, top_pad=0.22)
         if lim:
             ax.set_ylim(*lim)
         if kind == "index":
             ax.set_xticks(range(n))
         ax.set_ylabel(ylabel)
         set_header(ax, p.name, f"[{p.id}]   {ctx.iteration}", verdict, max_chars=58)
-        legend_if_any(ax, loc="best")
+        if not ctx.blind:
+            stat_lines = [f"n = {n}"]
+            if pulls is not None:
+                fin = pulls[np.isfinite(pulls)]
+                if fin.size:
+                    diff = now.val - ref.val
+                    fin_d = diff[np.isfinite(diff)]
+                    stat_lines.append(f"max |pull| = {float(np.max(np.abs(fin))):.2f} σ")
+                    if fin_d.size:
+                        stat_lines.append(f"mean bias = {float(np.mean(fin_d)):+.3g}")
+            elif ratio is not None:
+                fin_r = ratio[np.isfinite(ratio)]
+                if fin_r.size:
+                    stat_lines.append(f"median ratio = {float(np.median(fin_r)):.3g}")
+            craft.stat_box(ax, stat_lines, loc="upper left", kind="info", fontsize=7.6)
+        legend_if_any(ax, loc="best" if ctx.blind else "upper right", fontsize=7.8)
         if has_lower:
             ax2 = fig.add_subplot(gs[1], sharex=ax)
             ax.tick_params(labelbottom=False)
@@ -255,10 +272,13 @@ def _line(ctx, d) -> Rendered:
                         ax2.bar(xc, 2 * np.nan_to_num(hw_sig), width=width, bottom=-np.nan_to_num(hw_sig), color=BAND_FILL, alpha=0.60, linewidth=0, zorder=1)
                 ax2.bar(xc, finite_or_nan(pulls), width=width, color=style.PETROFF6[0], alpha=0.82, edgecolor=style.PETROFF6[0], linewidth=0.85, zorder=3)
                 ax2.axhline(0, color="#555555", linewidth=0.8, zorder=2)
-                ax2.set_ylabel("pull (σ)")
                 y2 = finite_or_nan(pulls)
                 reach = float(np.nanmax(np.abs(np.concatenate([y2, np.nan_to_num(hw_sig) if hw_sig is not None else np.zeros(1)])))) if np.any(np.isfinite(y2)) else 0.0
                 limit = max(3.2, 1.15 * reach)  # at least +-3 sigma, so that small pulls look small
+                for lvl in (-3.0, 3.0):
+                    if limit >= 3.0:
+                        ax2.axhline(lvl, color="#999999", linestyle=":", linewidth=0.8, zorder=1)
+                ax2.set_ylabel("pull (σ)")
                 ax2.set_ylim(-limit, limit)
             else:
                 lo_r = band_lo / np.where(centre != 0, centre, np.nan)
@@ -324,7 +344,8 @@ def _matrix(ctx, d) -> Rendered:
         for i in range(r):
             for j in range(c):
                 lum = 0.299 * rgba[i, j, 0] + 0.587 * rgba[i, j, 1] + 0.114 * rgba[i, j, 2]
-                ax.text(j, i, format(vals[i, j], ".2g"), ha="center", va="center", fontsize=8, color="white" if lum < 0.5 else "black")
+                ax.text(j, i, format(vals[i, j], ".2g"), ha="center", va="center", fontsize=8.2, fontweight="bold",
+                        color="white" if lum < 0.5 else "black")
                 if outside is not None and outside[i, j]:
                     ax.add_patch(Rectangle((j - 0.5, i - 0.5), 1, 1, fill=False, edgecolor=CRITICAL, linewidth=2.6, zorder=5))
         ax.set_xticks(range(c))
@@ -380,8 +401,15 @@ def _sample(ctx, d) -> Rendered:
             ax.stairs(dens["reference"], edges, color=sr.color, linewidth=1.4, label=f"reference sample, n = {ref.size}")
         ax.set_xlabel(axis_label(p, wrap=44))
         ax.set_ylabel("density")
+        max_d = max((float(np.max(h)) for h in dens.values() if h.size), default=1.0)
+        ax.set_ylim(0, max_d * 1.26)
+        if not ctx.blind:
+            slines = [f"now: μ={float(np.mean(now)):.3g}, σ={float(np.std(now)):.3g}"]
+            if ref is not None and ref.size:
+                slines.append(f"ref: μ={float(np.mean(ref)):.3g}, σ={float(np.std(ref)):.3g}")
+            craft.stat_box(ax, slines, loc="upper left", kind="info", fontsize=7.6)
         set_header(ax, p.name, f"[{p.id}]   {ctx.iteration}", verdict, max_chars=58)
-        legend_if_any(ax, loc="best")
+        legend_if_any(ax, loc="best" if ctx.blind else "upper right", fontsize=7.8)
 
     return Rendered(title=f"{p.name} [{p.id}] against its reference sample, {ctx.iteration}",
                     caption=f"{p.name}: density histograms in {N_DENSITY_BINS} bins of now" + (", the reference sample" if ref is not None else "")

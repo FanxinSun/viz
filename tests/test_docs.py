@@ -116,7 +116,7 @@ class StructureTests(unittest.TestCase):
 
     def test_the_documents_exist_and_the_readme_links_them(self):
         readme = (REPO / "README.md").read_text(encoding="utf-8")
-        for name in ALL_FILES:
+        for name in ALL_FILES + ("DESIGN.md",):
             self.assertTrue((DOCS / name).is_file(), name)
             self.assertIn(f"docs/{name}", readme, name)
 
@@ -615,9 +615,9 @@ class CommandsTests(unittest.TestCase):
         cls.tree = command_tree()
 
     def test_every_command_and_flag_the_documents_name_exists_in_viz(self):
-        for name in ALL_FILES:
+        for name in ALL_FILES + ("DESIGN.md",):
             named = named_commands(read(name))
-            self.assertGreaterEqual(len(named), 8 if name == "KICKOFF.md" else 15, name)  # a check that found nothing would prove nothing
+            self.assertGreaterEqual(len(named), 2 if name == "DESIGN.md" else (8 if name == "KICKOFF.md" else 15), name)  # a check that found nothing would prove nothing
             self.assertEqual([p for c in named for p in problems(c, self.tree)], [], name)
 
     def test_a_command_the_documents_name_but_the_cli_lacks_fails(self):

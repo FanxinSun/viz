@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -92,7 +93,7 @@ class IsolatedWrapperTests(unittest.TestCase):
             env = dict(os.environ, VIZ_NOW=now)
 
             gen = subprocess.run(
-                ["/usr/bin/python3", "-P", "generate.py", "--config", "configs/it1.yaml", "--out", "work"],
+                [sys.executable, "-P", "generate.py", "--config", "configs/it1.yaml", "--out", "work"],
                 cwd=proj,
                 env=env,
                 capture_output=True,

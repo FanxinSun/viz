@@ -21,10 +21,11 @@ from .. import residuals as res_mod
 from .. import style
 from ..registry import register_view
 from ..residuals import region_mask
+from . import craft
 from .base import Rendered
 from .common import axis_label, finite_or_nan, legend_if_any, positions
 
-REGION_SHADES = ("#f1f1f1", "#e4e9f4")
+REGION_SHADES = style.PASTEL_BANDS
 
 
 def _nothing(d, what: str) -> Rendered:
@@ -60,13 +61,14 @@ def f1r_residuals(ctx, spec) -> Rendered:
     notes = [] if res.decorrelated else ["the covariance is singular: the pulls drawn are the plain diagonal ones"]
 
     def draw(fig):
+        fig.set_layout_engine("constrained")
         ax = fig.add_subplot(1, 1, 1)
         step = float(np.median(np.diff(xc))) if n > 1 else 1.0
         width = (xhi - xlo) if kind == "bins" else np.full(n, 0.8 * step)
-        top = max(3.5, 1.2 * float(np.nanmax(np.abs(pulls))) if np.any(np.isfinite(pulls)) else 3.5)
+        top = max(3.6, 1.28 * float(np.nanmax(np.abs(pulls))) if np.any(np.isfinite(pulls)) else 3.6)
         for k, (name, (lo, hi)) in enumerate(regions.items()):
-            ax.axvspan(lo, hi, color=REGION_SHADES[k % 2], zorder=0, linewidth=0)
-            ax.text((lo + hi) / 2.0, top * 0.97, name, ha="center", va="top", fontsize=8, color="#555555")
+            ax.axvspan(lo, hi, color=REGION_SHADES[k % len(REGION_SHADES)], alpha=0.58, zorder=0, linewidth=0)
+            ax.text((lo + hi) / 2.0, top * 0.96, name, ha="center", va="top", fontsize=8.5, fontweight="bold", color="#2b303a")
         colors = [style.SIGN_POSITIVE if (v >= 0 or not np.isfinite(v)) else style.SIGN_NEGATIVE for v in pulls]
         ax.bar(xc, pulls, width=width, color=colors, linewidth=0, zorder=3)
         ax.axhline(0, color="#555555", linewidth=0.8, zorder=2)
@@ -75,10 +77,9 @@ def f1r_residuals(ctx, spec) -> Rendered:
         ax.set_ylim(-top, top)
         ax.set_ylabel("pull (σ)")
         ax.set_xlabel("element index" if kind == "index" else "x")
-        ax.set_title(f"{p.name}   [{p.id}]   residuals, {ctx.iteration}", loc="left")
+        ax.set_title(f"{p.name}   [{p.id}]   residuals, {ctx.iteration}", loc="left", fontweight="bold")
         if not ctx.blind:
-            ax.text(0.01, 0.02, "\n".join(lines), transform=ax.transAxes, ha="left", va="bottom", fontsize=8, color="#333333",
-                    bbox={"facecolor": "white", "edgecolor": "#cccccc", "boxstyle": "round,pad=0.35", "alpha": 0.9}, zorder=8)
+            craft.stat_box(ax, lines, loc="lower left", kind="warning" if res.label == "pattern" else "info", fontsize=8.0)
 
     caption = (f"{p.name}: the pull of every element against the reference (purple where the curve is above it, orange below)"
                + (", regions shaded" if regions else "") + ("; χ²/ndf, the runs test and its label are written in the box" if not ctx.blind else "") + ".")
@@ -120,6 +121,7 @@ def f1r_map(ctx, spec) -> Rendered:
     def draw(fig):
         from matplotlib.colors import TwoSlopeNorm
 
+        fig.set_layout_engine("constrained")
         ax = fig.add_subplot(1, 1, 1)
         m = max(1.0, float(np.nanmax(np.abs(mean))) if np.any(np.isfinite(mean)) else 1.0)
         norm = TwoSlopeNorm(vcenter=0.0, vmin=-m, vmax=m)
@@ -169,12 +171,14 @@ def f1r_trend(ctx, spec) -> Rendered:
             ax.set_ylabel("χ²/ndf")
 
         if not multiples:
+            fig.set_layout_engine("constrained")
             ax = fig.add_subplot(1, 1, 1)
             for k, pid in enumerate(curves):
                 plot(ax, pid, ctx.series.entity(pid, k))
             legend_if_any(ax, loc="best")
-            ax.set_title(f"residual trend, {ctx.iteration}", loc="left")
+            ax.set_title(f"residual trend, {ctx.iteration}", loc="left", fontweight="bold")
         else:
+            fig.set_layout_engine("constrained")
             ncols = 3
             nrows = math.ceil(len(curves) / ncols)
             axes = fig.subplots(nrows, ncols, squeeze=False)

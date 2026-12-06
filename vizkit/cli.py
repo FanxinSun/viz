@@ -325,6 +325,51 @@ def cmd_check(args) -> int:
     return checks_mod.exit_code(found, bool(unknown))
 
 
+def cmd_layout_check(args) -> int:
+    """Render planned figures in memory and check bounding boxes for text/legend overlaps, clipping, and tick crowding."""
+    import matplotlib
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
+
+    from . import build, iterations, style
+    from .errors import Refused
+    from .figures import craft
+    from .figures.context import build_context
+    from .products import ProductSet
+
+    project, products, watch = _load(args)
+    records = iterations.load_iterations(project)
+    rec = iterations.find_record(records, args.iteration) if args.iteration else (iterations.open_record(records) or (records[-1] if records else None))
+    if rec is None:
+        raise Refused("no iteration exists yet; open one with viz iter open")
+    _, history, baseline = build.load_history(project, records, rec["id"])
+    ps = ProductSet.for_project(project, products)
+    g = build.gather(project, watch, ps, history, baseline)
+    specs = _plan(project, watch, products, g.items)
+    ctx = build_context(g, rec, blind=False, results=None, code_digest=project.code_digest(products), checks=[])
+    total_warns = 0
+    checked = 0
+    with matplotlib.rc_context(style.rc()):
+        for spec in specs:
+            info = project.view(spec.view)
+            rendered = info.func(ctx, spec)
+            if rendered.draw is None:
+                continue
+            checked += 1
+            fig = Figure(figsize=rendered.figsize)
+            FigureCanvasAgg(fig)
+            rendered.draw(fig)
+            issues = craft.check_layout(fig)
+            if not issues:
+                print(f"OK    {spec.id}")
+            else:
+                for iss in issues:
+                    total_warns += 1
+                    print(f"WARN  {spec.id}  {iss['kind']}  {iss['where']}: {iss['what']}")
+    print(f"layout-check ({rec['id']}): {checked} figure{'s' if checked != 1 else ''} checked, {total_warns} warning{'s' if total_warns != 1 else ''}")
+    return 1 if total_warns else 0
+
+
 def _figure_dir(project, figure: str):
     """Where the files of a figure are (see ``history.figure_dir``)."""
     from . import history
@@ -905,6 +950,11 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("doctor", help="what the machine has for viz and what is missing: Python and its modules, the programs, the configuration, the forbidden roots, "
                                       "the registry, whether viz is on the PATH (needs no project; exit 1 when something required is missing)")
     p.set_defaults(func=cmd_doctor)
+
+    p = sub.add_parser("layout-check", help="render planned figures in memory and check for overlapping texts, legends, clipped labels, and crowded ticks (writes nothing)")
+    _add_project(p, top=False)
+    p.add_argument("--iteration", metavar="ID", help="default: the open iteration, else the newest closed one")
+    p.set_defaults(func=cmd_layout_check)
 
     p = sub.add_parser("scaffold", help="an empty viz/ folder for a project, on request only: --missing-only adds only the files that are missing to an existing one; "
                                          "prints the line for the project's reading order and writes nothing outside viz/")

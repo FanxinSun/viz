@@ -26,6 +26,7 @@ words, in your session. The tool checks what the instructions require: when a ch
 | `docs/KICKOFF.md` | the order of work: eleven steps, one page |
 | `docs/ADOPTING.md` | one item per step: how each is done, with the standing rules |
 | `docs/HOWTO-agents.md` | the manual for after the adoption |
+| `docs/DESIGN.md` | visual craft: layout, typography, layered colour, callouts and the visual QA loop |
 | `docs/samples/` | sample briefs, for toy projects |
 | `examples/` | toy projects to try a command on (copy one to `/tmp` first) |
 | `schema/`, `templates/` | the formats of a project's `viz/` files, and the scaffold's templates |

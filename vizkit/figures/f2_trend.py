@@ -22,6 +22,7 @@ import numpy as np
 from .. import style
 from ..forms.base import plots_value
 from ..registry import register_view
+from . import craft
 from .base import Rendered
 from .common import BAND_FILL, axis_label, band_geometry, padded_limits, set_header
 
@@ -114,9 +115,9 @@ def _limits(d, pts: List[dict], scalar: bool) -> tuple:
                     arrays.append(np.array([edge]))
             if band_kind == "limits" and lo is None and hi is not None and hi > 0 and d_lo >= 0 and d_lo - REACH * scale <= hi <= d_hi + REACH * scale:
                 arrays.append(np.array([0.0]))
-        lim = padded_limits(arrays, log=use_log, pad=0.10)
+        lim = padded_limits(arrays, log=use_log, pad=0.10, top_pad=0.20)
     else:
-        top = max([1.0] + [float(v) for v in finite]) * 1.25
+        top = max([1.0] + [float(v) for v in finite]) * 1.28
         lim = (-0.05 * top, top)
     return lim, use_log
 
@@ -149,7 +150,7 @@ def _far_text(far: tuple, short_form: bool) -> str:
     return f"expectation {shown} lies {where} the plotted range" if where != "around" else f"expectation {shown} lies on both sides of the plotted range"
 
 
-def _draw_trend(ax, ctx, d, pts: List[dict], compact: bool, ywrap: int = 38) -> Dict[str, object]:
+def _draw_trend(ax, ctx, d, pts: List[dict], compact: bool, ywrap: int = 38, show_summary: bool = True) -> Dict[str, object]:
     """Draw one parameter's trend on ``ax``; returns the legend entries it needs."""
     p = d.param
     scalar = plots_value(p)
@@ -191,14 +192,14 @@ def _draw_trend(ax, ctx, d, pts: List[dict], compact: bool, ywrap: int = 38) -> 
                 ax.axhline(edge, color="#333333", linestyle="--", linewidth=1.35, zorder=1)
                 if not compact:
                     if is_hi and edge < ymax:
-                        ax.axhspan(edge, ymax, color="#f3e8e8", alpha=0.55, zorder=0, linewidth=0)
+                        ax.axhspan(edge, ymax, color=style.EXCLUDED_TINT, alpha=0.58, zorder=0, linewidth=0)
                     elif (not is_hi) and edge > ymin:
-                        ax.axhspan(ymin, edge, color="#f3e8e8", alpha=0.55, zorder=0, linewidth=0)
+                        ax.axhspan(ymin, edge, color=style.EXCLUDED_TINT, alpha=0.58, zorder=0, linewidth=0)
                     sym = "≤" if is_hi else "≥"
                     va = "top" if is_hi else "bottom"
                     dy = -0.025 * (ymax - ymin) if is_hi else 0.025 * (ymax - ymin)
-                    ax.text(n - 0.54, edge + dy, f"bound {sym} {edge:g}", ha="right", va=va, fontsize=7.0, color="#333333",
-                            bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.85, "pad": 1.0}, zorder=5)
+                    ax.text(n - 0.54, edge + dy, f"bound {sym} {edge:g}", ha="right", va=va, fontsize=7.2, fontweight="bold", color="#8b0000",
+                            bbox={"facecolor": "#fff5f5", "edgecolor": "#c41e3a", "boxstyle": "round,pad=0.22", "alpha": 0.92}, zorder=5)
     # ---- the baseline
     base = [q["i"] for q in pts if q["baseline"]]
     for i in base:
@@ -215,19 +216,27 @@ def _draw_trend(ax, ctx, d, pts: List[dict], compact: bool, ywrap: int = 38) -> 
             groups.setdefault(NEUTRAL if (ctx.blind or q["key"] is None) else q["key"], []).append(q["i"])
     for key, idx in groups.items():
         st = {"color": NEUTRAL, "marker": "o", "filled": True} if key == NEUTRAL else style.verdict_style(key)
-        edge = "#2f3542" if key == "watch" else st["color"]
+        edge = "#2f3542" if key == "watch" else ("#333333" if key == "still_outside" else ("white" if (not ctx.blind and key != NEUTRAL and st["filled"]) else st["color"]))
         face = st["color"] if st["filled"] else ("#e8eef7" if key == "watch" else "white")
+        ew = 0.85 if (not ctx.blind and key != NEUTRAL and st["filled"] and key != "still_outside") else (1.5 if compact else 2.0)
         idx = np.array(idx)
         ax.errorbar(xs[idx], ys[idx], yerr=unc[idx] if scalar and unc[idx].any() else None, linestyle="none", marker=st["marker"],
-                    color=st["color"], ecolor=edge, markeredgecolor=edge,
-                    markerfacecolor=face, markersize=5.2 if compact else 7.5,
-                    markeredgewidth=1.5 if compact else 2.0, elinewidth=1.1 if compact else 1.4, capsize=1.5 if compact else 3.0, zorder=4)
+                    color=st["color"], ecolor=st["color"], markeredgecolor=edge,
+                    markerfacecolor=face, markersize=5.4 if compact else 7.6,
+                    markeredgewidth=ew, elinewidth=1.1 if compact else 1.4, capsize=1.5 if compact else 3.0, zorder=4)
     if scalar and not compact and n == 1 and len(ys) == 1 and math.isfinite(ys[0]):
         ymin, ymax = ax.get_ylim()
         val_txt = f"{ys[0]:.4g}" if unc[0] == 0 else f"{ys[0]:.4g} ± {unc[0]:.2g}"
         ax.text(0.08, ys[0] + (0.04 * (ymax - ymin) if unc[0] == 0 else 0.0), val_txt, ha="left", va="center",
-                fontsize=7.3, fontweight="bold", color="#22262e",
-                bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.82, "pad": 1.0}, zorder=6)
+                fontsize=7.5, fontweight="bold", color="#22262e",
+                bbox={"facecolor": "white", "edgecolor": "#bbbbbb", "boxstyle": "round,pad=0.22", "alpha": 0.90}, zorder=6)
+    elif scalar and not compact and not ctx.blind and show_summary and n >= 2:
+        fin_pts = [(q["i"], float(q["y"])) for q in pts if q["known"] and q["y"] is not None and math.isfinite(q["y"])]
+        if len(fin_pts) >= 2:
+            last_y, prev_y = fin_pts[-1][1], fin_pts[-2][1]
+            delta = last_y - prev_y
+            sum_loc = "lower left" if (far is None or far[0] != "below") else "upper left"
+            craft.stat_box(ax, [f"latest = {last_y:.4g}", f"Δ prev = {delta:+.3g}"], loc=sum_loc, kind="info", fontsize=7.4)
     for i in inf_idx:  # an infinite distance: an arrow at the top of the axis
         key = pts[i]["key"]
         color = NEUTRAL if ctx.blind or key is None else style.verdict_style(key)["color"]
@@ -313,7 +322,7 @@ def f2_trend(ctx, spec) -> Rendered:
         right = (label + (f" · d = {d.now.d:.2f}" if d.now.d is not None and math.isfinite(d.now.d) else "")) if label else None
         set_header(ax, p.name, f"[{p.id}]", right, max_chars=58, right_size=8.0)
         if entries:
-            ax.legend(list(entries.values()), list(entries), loc="best", ncol=1)
+            craft.styled_legend(ax, list(entries.values()), list(entries), loc="best", ncol=1, fontsize=8.0)
 
     quantity = "its value with its uncertainty" if scalar else f"its {D_LABEL} (the line is d = 1)"
     caption = (f"{p.name}: {quantity}, iteration by iteration, oldest to newest"
@@ -368,11 +377,12 @@ def f2_panel(ctx, spec) -> Rendered:
                 for label, handle in _draw_trend(ax, ctx, d, series[pid], compact=True).items():
                     entries.setdefault(label, handle)
             label = _verdict_label(ctx, d)
-            ax.set_title(f"{pid}: {label}" if label else pid, fontsize=8, loc="left")
+            ax.set_title(f"{pid}: {label}" if label else pid, fontsize=8.5, fontweight="bold", loc="left")
         for k in range(n, nrows * ncols):
             axes[k // ncols][k % ncols].set_visible(False)
         if entries:
-            fig.legend(list(entries.values()), list(entries), loc="outside lower center", ncol=min(len(entries), 6), fontsize=8)
+            fig.legend(list(entries.values()), list(entries), loc="outside lower center", ncol=min(len(entries), 6), fontsize=8,
+                       frameon=True, framealpha=0.92, edgecolor="#cccccc", facecolor="white")
 
     return Rendered(title=f"instrument panel, {ctx.iteration}",
                     caption=("Small multiples of every parameter across the iterations (a scalar's value, any other form its distance d to the expectation), "
@@ -479,10 +489,13 @@ def draw_brief_f2(project, watch_by_id: dict, fig_name: str, w_mm: float, h_mm: 
         **style.rc(),
         "font.size": 6.8 if small else 7.8,
         "axes.titlesize": 7.2 if small else 8.0,
+        "axes.titleweight": "bold",
         "axes.labelsize": 6.8 if small else 7.8,
         "xtick.labelsize": 6.5 if small else 7.3,
         "ytick.labelsize": 6.5 if small else 7.3,
         "legend.fontsize": 6.2 if small else 7.0,
+        "legend.frameon": True,
+        "legend.framealpha": 0.90,
     }
     label = _verdict_label(ctx_shim, d_shim)
     right = (label + (f" · d = {now_pt['d']:.2f}" if now_pt["d"] is not None and math.isfinite(now_pt["d"]) else "")) if label else None
@@ -491,9 +504,9 @@ def draw_brief_f2(project, watch_by_id: dict, fig_name: str, w_mm: float, h_mm: 
         FigureCanvasAgg(fig)
         fig.set_layout_engine("constrained")
         ax = fig.add_subplot(1, 1, 1)
-        entries = _draw_trend(ax, ctx_shim, d_shim, pts, compact=False, ywrap=20 if small else 26)
+        entries = _draw_trend(ax, ctx_shim, d_shim, pts, compact=False, ywrap=20 if small else 26, show_summary=not small)
         set_header(ax, p.name, f"[{p.id}]", right, max_chars=24 if small else 35, right_size=6.5 if small else 7.2)
         if entries:
-            ax.legend(list(entries.values()), list(entries), loc="best", ncol=1)
+            craft.styled_legend(ax, list(entries.values()), list(entries), loc="best", ncol=1, fontsize=6.2 if small else 7.0)
         fig.savefig(out, format="pdf", metadata={"Creator": None, "Producer": None, "CreationDate": None, "ModDate": None})
     return True

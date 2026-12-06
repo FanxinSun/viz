@@ -19,6 +19,7 @@ import numpy as np
 from .. import io, style
 from ..forms.base import plots_value
 from ..registry import register_view
+from . import craft
 from .base import FigureSpec, Rendered
 from .common import BAND_FILL, CRITICAL, axis_label, padded_limits
 from .context import FigureContext
@@ -137,14 +138,20 @@ def f3_probe(ctx, spec) -> Rendered:
                 if kind == "tolerance":
                     ax.axhline(1.0, color="#666666", linestyle="--", linewidth=1.0, zorder=1)
             elif kind == "limits":
-                for edge in (lo, hi):
-                    if edge is not None:
-                        ax.axhline(edge, color="#666666", linestyle="--", linewidth=1.0, zorder=1)
+                ymin, ymax = ax.get_ylim()
+                if lo is not None:
+                    ax.axhline(lo, color="#666666", linestyle="--", linewidth=1.1, zorder=1)
+                    if lo > ymin:
+                        ax.axhspan(ymin, lo, color=style.EXCLUDED_TINT, alpha=0.50, zorder=0, linewidth=0)
+                if hi is not None:
+                    ax.axhline(hi, color="#666666", linestyle="--", linewidth=1.1, zorder=1)
+                    if hi < ymax:
+                        ax.axhspan(hi, ymax, color=style.EXCLUDED_TINT, alpha=0.50, zorder=0, linewidth=0)
             if current_x is not None:
                 ax.axvline(current_x, color=style.REFERENCE_LINE, linestyle="--", linewidth=1.2, zorder=1)
-            ax.plot(x[ok], y[ok], color=color, linewidth=1.2, zorder=3)
+            ax.plot(x[ok], y[ok], color=color, linewidth=1.3, zorder=3)
             ax.errorbar(x[ok], y[ok], yerr=unc[ok] if pn["scalar"] and unc[ok].any() else None, linestyle="none", marker="o", color=color,
-                        markersize=6, elinewidth=1.0, capsize=0, zorder=4)
+                        markeredgecolor="white", markeredgewidth=0.7, markersize=6.2, elinewidth=1.1, capsize=0, zorder=4)
             out = np.array([w is False for w in pn["within"]]) & ok
             if out.any():
                 ax.scatter(x[out], y[out], s=150, facecolors="none", edgecolors=CRITICAL, linewidths=1.6, zorder=6)
@@ -171,13 +178,13 @@ def f3_probe(ctx, spec) -> Rendered:
                 if any(any(q["failed"]) for q in panels):
                     handles.append(Line2D([], [], color=style.STATUS["neutral"], marker="x", linestyle="none", markersize=7))
                     labels.append("run failed")
-                ax.legend(handles, labels, loc="best", ncol=1, fontsize=8)
+                craft.styled_legend(ax, handles, labels, loc="best", ncol=1, fontsize=7.8)
         bottom = axes[-1][0]
         bottom.set_xlabel(probe.knob)
         if tick_labels is not None:
             bottom.set_xticks(x, tick_labels)
-        axes[0][0].set_title(f"{probe.id}: response to {probe.knob}", loc="left")
-        axes[0][0].set_title(f"run {rec['run_at']}", loc="right", fontsize=8, color="#444444")
+        axes[0][0].set_title(f"{probe.id}: response to {probe.knob}", loc="left", fontweight="bold")
+        axes[0][0].set_title(f"run {rec['run_at']}", loc="right", fontsize=8, color="#444851")
 
     served = list(probe.params)
     caption = (f"The response of {', '.join(served)} to the knob {probe.knob} ({n} value{'s' if n != 1 else ''}, one run each); the expectation is shaded"

@@ -1,6 +1,6 @@
 # KICKOFF: starting viz in a project (one page)
 
-For an agent whose user asked it to visualize the project it works in, or to adopt viz there, and for a user who wants that. Read the three
+For an agent whose user asked it to visualize the project it works in, or to adopt viz there, and for a user who wants that. Read the
 files that `viz guide` lists, whole, before the first command. The session is the project's viz session, never a session that plans, manages or executes the project's work (ADOPTING's standing rules). This page is **the order of work**: each step is one line, and the item of
 `~/AI-management/viz/docs/ADOPTING.md` with the same number says how it is done. `HOWTO-agents.md` is the manual afterwards.
 

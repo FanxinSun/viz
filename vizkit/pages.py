@@ -41,7 +41,7 @@ NAV = (("Status", "status.html"), ("Index", "index.html"), ("Panel", "panel.html
 MARKERS = {"as_expected": "●", "improved": "▲", "still_outside": "■", "unchanged": "●", "watch": "○", "worse": "▼", "unexpected": "◆", "unknown": "✕"}
 MAX_TABLE_ROWS = 5000
 CARD_KEYS = {"id", "family", "title", "params_served", "caption", "what_to_look_for", "inputs", "producer", "iteration", "verdicts", "marked", "checks", "links"}
-GROUPS = (("Data", ("F0",)), ("Results", ("F1", "F1R", "F2")), ("Progress", ("F3", "F4")))
+GROUPS = (("Data", ("F0",)), ("Results", ("F1", "F1R", "F2", "F5")), ("Progress", ("F3", "F4")))
 
 
 # --------------------------------------------------------------------------------------------------------------
@@ -112,7 +112,7 @@ def figures_of(project) -> List[Figure]:
             figs.append(Figure(project, p))
         except (ValueError, KeyError, TypeError):  # a json that is no figure's card is an orphan file, which the orphan check reports
             continue
-    order = {fam: n for n, fam in enumerate(("F0", "F1", "F1R", "F2", "F3", "F4"))}
+    order = {fam: n for n, fam in enumerate(("F0", "F1", "F1R", "F2", "F5", "F3", "F4"))}
     return sorted(figs, key=lambda f: (order.get(f.family, 99), f.id))
 
 

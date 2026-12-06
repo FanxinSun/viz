@@ -24,6 +24,7 @@ from ..errors import ProductError, ReaderError
 from ..readers.basic import dig
 from ..registry import register_view
 from ..text import wrap_ids
+from . import craft
 from .base import Rendered
 from .common import CRITICAL, short
 
@@ -139,6 +140,16 @@ def histogram(values: np.ndarray) -> Optional[tuple]:
     return edges, np.histogram(v, bins=edges)[0]
 
 
+def _hist_summary(values: np.ndarray) -> dict:
+    v = values[np.isfinite(values)]
+    return {
+        "n": int(v.size),
+        "mean": float(np.mean(v)) if v.size else math.nan,
+        "std": float(np.std(v)) if v.size else math.nan,
+        "missing": int(values.size - v.size),
+    }
+
+
 def _stat_line(name: str, arr: Optional[np.ndarray], n: int, raw=None) -> str:
     if arr is None:
         distinct = len(set(raw)) if raw is not None else "?"
@@ -192,8 +203,14 @@ def _draw(fig, panels: List[dict], leaves: List[tuple], style_: str) -> None:
         ax = fig.add_subplot(gs[row0 + j // ncols, j % ncols])
         if panel["kind"] == "histogram":
             ax.stairs(panel["counts"], panel["edges"], fill=True, color=style.PETROFF6[0], alpha=0.55, linewidth=0)
-            ax.stairs(panel["counts"], panel["edges"], color=style.PETROFF6[0], linewidth=1.0)
+            ax.stairs(panel["counts"], panel["edges"], color=style.PETROFF6[0], linewidth=1.1)
             ax.set_ylabel("entries", fontsize=8)
+            max_c = float(np.max(panel["counts"])) if len(panel["counts"]) else 1.0
+            ax.set_ylim(0, max(1.0, max_c) * 1.28)
+            summ = panel.get("summary")
+            if summ and summ.get("n", 0) > 0:
+                lines = [f"n={summ['n']}", f"μ={short(summ['mean'], 3)}, σ={short(summ['std'], 3)}"]
+                craft.stat_box(ax, lines, loc="upper right", kind="info", fontsize=6.8, pad=0.25)
         else:
             norm = None
             if float(np.nanmin(panel["data"])) < 0 < float(np.nanmax(panel["data"])):
@@ -204,8 +221,8 @@ def _draw(fig, panels: List[dict], leaves: List[tuple], style_: str) -> None:
             im = ax.imshow(panel["data"], cmap=style.DIVERGING if norm is not None else style.SEQUENTIAL, norm=norm, aspect="auto")
             ax.grid(False)
             fig.colorbar(im, ax=ax, fraction=0.05, pad=0.03)
-        ax.set_title(panel["name"], fontsize=9, loc="left")
-        ax.tick_params(labelsize=7)
+        ax.set_title(panel["name"], fontsize=9.5, fontweight="bold", loc="left")
+        ax.tick_params(labelsize=7.5)
 
 
 # --------------------------------------------------------------------------------------------------------------
@@ -315,7 +332,7 @@ def f0_stage(ctx, spec) -> Rendered:
                 stats.append(_stat_line(name, arr, len(col), col))
                 h = histogram(arr) if arr is not None and arr.size else None
                 if h is not None and len(panels) < MAX_PANELS:
-                    panels.append({"kind": "histogram", "name": name, "edges": h[0], "counts": h[1]})
+                    panels.append({"kind": "histogram", "name": name, "edges": h[0], "counts": h[1], "summary": _hist_summary(arr)})
                 else:
                     skipped.append(name)
             if skipped:
@@ -337,7 +354,7 @@ def f0_stage(ctx, spec) -> Rendered:
                     if h is None:
                         skipped.append(name)
                     else:
-                        panels.append({"kind": "histogram", "name": name, "edges": h[0], "counts": h[1]})
+                        panels.append({"kind": "histogram", "name": name, "edges": h[0], "counts": h[1], "summary": _hist_summary(arr.astype(float))})
                 elif arr.ndim == 2:
                     small, f = _downsample(arr.astype(float))
                     if f != (1, 1):
@@ -358,7 +375,7 @@ def f0_stage(ctx, spec) -> Rendered:
             for name, arr in lists[:MAX_PANELS]:
                 h = histogram(arr)
                 if h is not None:
-                    panels.append({"kind": "histogram", "name": name, "edges": h[0], "counts": h[1]})
+                    panels.append({"kind": "histogram", "name": name, "edges": h[0], "counts": h[1], "summary": _hist_summary(arr)})
             if len(lists) > MAX_PANELS:
                 notes.append(f"not drawn: {', '.join(n for n, _ in lists[MAX_PANELS:])} (beyond the first {MAX_PANELS} numeric lists)")
             stats += [f"{k} = {v}" for k, v in leaves] + [
@@ -386,7 +403,7 @@ def f0_stage(ctx, spec) -> Rendered:
 
     def draw(fig):
         _draw(fig, panels, leaves, fmt)
-        fig.suptitle(title, fontsize=9, x=0.01, ha="left")
+        fig.suptitle(title, fontsize=10.5, fontweight="bold", x=0.015, ha="left")
 
     n_rows = math.ceil(len(panels) / max(1, min(3, len(panels)))) if panels else 0
     height = (table_height(len(leaves)) if leaves else 0.0) + PANEL_HEIGHT * n_rows + 0.7
@@ -495,17 +512,21 @@ def f0_flow(ctx, spec) -> Rendered:
         heights = [counts[s][0] if s in counts else 0.0 for s in stages]
         top = max(heights + [1.0])
         ax.bar(xs, heights, width=0.6, color=style.PETROFF6[0], alpha=0.85, zorder=3)
+        first_counted = next((heights[k] for k, stg in enumerate(stages) if stg in counts and heights[k] > 0), None)
         for i, s in enumerate(stages):
             if s in counts:
-                ax.text(i, heights[i] + 0.015 * top, _num(heights[i]), ha="center", va="bottom", fontsize=9)
+                lab = _num(heights[i])
+                if first_counted and i > 0:
+                    lab = f"{lab}\n({100.0 * heights[i] / first_counted:.1f}%)"
+                ax.text(i, heights[i] + 0.015 * top, lab, ha="center", va="bottom", fontsize=8.5, fontweight="bold", linespacing=1.1)
             else:
                 ax.bar([i], [0.03 * top], width=0.6, fill=False, edgecolor="#999999", linestyle="--", zorder=3)
                 ax.text(i, 0.045 * top, "no count", ha="center", va="bottom", fontsize=8, color="#777777")
             if s in lost:  # outlined, and labelled inside the bar where nothing else is written
                 ax.bar([i], [heights[i]], width=0.6, fill=False, edgecolor=CRITICAL, linewidth=2.4, zorder=5)
                 total = sum(v for v, _ in lost[s])
-                ax.text(i, 0.55 * heights[i], f"lost: {_num(total)} (not removed by any cut)", ha="center", va="center", fontsize=8.5, color=CRITICAL, zorder=7,
-                        bbox={"facecolor": "white", "edgecolor": CRITICAL, "boxstyle": "round,pad=0.35", "alpha": 0.95})
+                ax.text(i, 0.55 * heights[i], f"lost: {_num(total)} (not removed by any cut)", ha="center", va="center", fontsize=8.2, fontweight="bold",
+                        color="#8b0000", zorder=7, bbox={"facecolor": "#fff5f5", "edgecolor": CRITICAL, "boxstyle": "round,pad=0.35", "alpha": 0.95})
             if i > 0 and s in removed:
                 mid = i - 0.5
                 prev_h = heights[i - 1] if stages[i - 1] in counts else None
@@ -515,11 +536,11 @@ def f0_flow(ctx, spec) -> Rendered:
                 else:
                     y = 0.5 * top
                 ax.text(mid, y, f"removed: {_num(removed[s][0])}", ha="center", va="bottom", fontsize=8, color="#444444",
-                        bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.85, "pad": 1.5}, zorder=6)
+                        bbox={"facecolor": "white", "edgecolor": "#dddddd", "boxstyle": "round,pad=0.2", "alpha": 0.90}, zorder=6)
         ax.set_xticks(xs, [stage_label(s, [p.id for p in by_stage[s]]) for s in stages], fontsize=8)
         ax.set_ylabel("events")
-        ax.set_ylim(0, top * 1.28)
-        ax.set_title(f"data flow, {ctx.iteration}", loc="left")
+        ax.set_ylim(0, top * 1.32)
+        ax.set_title(f"data flow, {ctx.iteration}", loc="left", fontweight="bold")
 
     return Rendered(title=f"data flow across the stages, {ctx.iteration}",
                     caption="Events at every stage, from acquisition to results, in the declared order; the number a cut removed is written between the bars"

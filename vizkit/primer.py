@@ -550,17 +550,17 @@ def draw_bars(f: dict, w: float, h: float, out: Path) -> None:
             xs = [j + (i - (n - 1) / 2) * width for j in range(len(groups))]
             vals = list(s["values"])
             ax.bar([x for x, v in zip(xs, vals) if v is not None], [v for v in vals if v is not None], width * 0.94, color=style.slot_color(slots[i]),
-                   edgecolor="#222222", linewidth=0.6, hatch=hatches[i % 3], label=label)
+                   edgecolor="#333333", linewidth=0.55, alpha=0.88, hatch=hatches[i % 3], label=label)
             for x, v in zip(xs, vals):
                 if v is not None:
-                    ax.text(x, v + top * 0.012, str(v), ha="center", va="bottom", fontsize=6.5 if len(groups) > 3 else 7.5)
+                    ax.text(x, v + top * 0.014, str(v), ha="center", va="bottom", fontsize=6.5 if len(groups) > 3 else 7.5, fontweight="bold")
         if "annotate" in f:
             for j, t in enumerate(f["annotate"]):
                 m = max((s["values"][j] for s in series if s["values"][j] is not None), default=0)
-                ax.text(j, m + top * 0.11, t, ha="center", va="bottom", fontsize=9, fontweight="bold")
+                ax.text(j, m + top * 0.12, t, ha="center", va="bottom", fontsize=9, fontweight="bold")
         ax.set_xticks(range(len(groups)))
         ax.set_xticklabels(groups)
-        ax.set_ylim(0, top * (1.30 if ("annotate" in f or n > 1 or totals) else 1.22))
+        ax.set_ylim(0, top * (1.32 if ("annotate" in f or n > 1 or totals) else 1.24))
         ax.set_ylabel(f.get("ylabel", ""))
         if f.get("xlabel"):
             ax.set_xlabel(f["xlabel"])

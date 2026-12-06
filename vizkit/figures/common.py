@@ -45,7 +45,7 @@ def axis_label(param, wrap: int = 0) -> str:
     return full
 
 
-def set_header(ax, main_text: str, tag_text: str, right_text: Optional[str], max_chars: int = 58, right_size: float = 8.0) -> None:
+def set_header(ax, main_text: str, tag_text: str, right_text: Optional[str], max_chars: int = 58, right_size: float = 8.2, right_color: str = "#444851") -> None:
     """Place left and right axes titles without horizontal collision: when ``main_text   tag_text`` plus ``right_text`` exceeds
     ``max_chars``, move ``tag_text`` onto the baseline across from ``right_text`` and wrap ``main_text`` above it."""
     single = f"{main_text}   {tag_text}" if tag_text else main_text
@@ -57,9 +57,9 @@ def set_header(ax, main_text: str, tag_text: str, right_text: Optional[str], max
         left = "\n".join(textwrap.wrap(single, width=max_chars, break_long_words=False, break_on_hyphens=False))
     else:
         left = single
-    ax.set_title(left, loc="left")
+    ax.set_title(left, loc="left", fontweight="bold")
     if right_text:
-        ax.set_title(right_text, loc="right", fontsize=right_size, color="#444444")
+        ax.set_title(right_text, loc="right", fontsize=right_size, fontweight="normal", color=right_color)
 
 
 def positions(param, value: dict) -> tuple:
@@ -126,7 +126,7 @@ def legend_if_any(ax, **kw) -> None:
     ax.legend([handles[i] for i in order], [labels[i] for i in order], **kw)
 
 
-def padded_limits(arrays, log: bool = False, pad: float = 0.06) -> Optional[tuple]:
+def padded_limits(arrays, log: bool = False, pad: float = 0.06, top_pad: Optional[float] = None) -> Optional[tuple]:
     """y limits that include every finite value of ``arrays`` with a margin; None when there is none."""
     vals = np.concatenate([np.asarray(a, dtype=float).ravel() for a in arrays if a is not None]) if arrays else np.array([])
     vals = vals[np.isfinite(vals)]
@@ -135,11 +135,13 @@ def padded_limits(arrays, log: bool = False, pad: float = 0.06) -> Optional[tupl
     if vals.size == 0:
         return None
     lo, hi = float(vals.min()), float(vals.max())
+    hi_pad = pad if top_pad is None else top_pad
     if log:
-        return lo / (1.0 + 4 * pad) ** 2, hi * (1.0 + 4 * pad) ** 2
+        return lo / (1.0 + 4 * pad) ** 2, hi * (1.0 + 4 * hi_pad) ** 2
     span = hi - lo
-    margin = pad * span if span > 0 else (abs(hi) * pad or 1.0)
-    return lo - margin, hi + margin
+    margin_lo = pad * span if span > 0 else (abs(lo) * pad or 1.0)
+    margin_hi = hi_pad * span if span > 0 else (abs(hi) * hi_pad or 1.0)
+    return lo - margin_lo, hi + margin_hi
 
 
 def verdict_note(d) -> Optional[str]:

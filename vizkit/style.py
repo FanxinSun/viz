@@ -24,6 +24,8 @@ An optional ``viz/series.yaml`` maps roles or entities to slots, markers and lin
 from __future__ import annotations
 
 import math
+import shutil
+import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -81,6 +83,29 @@ VERDICT_ORDER = ("as_expected", "improved", "still_outside", "unchanged", "watch
 
 #: what a blind figure uses for every data point: no verdict colour, no verdict marker
 BLIND_POINT = {"color": "#444444", "marker": "o", "filled": True}
+
+#: layered palette tokens (Layer 0 context bands -> Layer 1 PETROFF6 data -> Layer 2 focal accents & callouts)
+PASTEL_BANDS = ("#dbe9f6", "#fdebd0", "#e8f8f5", "#f4ecf7", "#eaf2f8", "#fce4ec")
+EXCLUDED_TINT = "#ffe8e8"
+NEUTRAL_TINT = "#f0f0f0"
+TAIL_TINT = "#c8e6c9"
+ACCENTS = {
+    "crimson": "#c41e3a",
+    "emerald": "#006b3c",
+    "purple": "#6a0dad",
+    "teal": "#008b8b",
+    "amber": "#d95f02",
+    "gold": "#ffd700",
+    "charcoal": "#222222",
+}
+CALLOUT_STYLES = {
+    "info": {"facecolor": "white", "edgecolor": "#bbbbbb", "textcolor": "#222222", "arrowcolor": "#444444"},
+    "insight": {"facecolor": "#fffdf5", "edgecolor": "#999999", "textcolor": "#222222", "arrowcolor": "#333333"},
+    "positive": {"facecolor": "#f2faf4", "edgecolor": "#006b3c", "textcolor": "#145a14", "arrowcolor": "#006b3c"},
+    "warning": {"facecolor": "#fff8ee", "edgecolor": "#d95f02", "textcolor": "#7a3200", "arrowcolor": "#d95f02"},
+    "critical": {"facecolor": "#fff5f5", "edgecolor": "#c41e3a", "textcolor": "#8b0000", "arrowcolor": "#c41e3a"},
+    "badge": {"facecolor": "white", "edgecolor": "#6a0dad", "textcolor": "#4b0082", "arrowcolor": "#6a0dad"},
+}
 
 
 class SeriesOverflow(SpecError):
@@ -187,15 +212,51 @@ FONT_CHAIN = ("TeX Gyre Heros", "Nimbus Sans", "DejaVu Sans")
 _state: Dict[str, object] = {}
 
 
+def _texgyre_dirs() -> List[Path]:
+    """Candidate directories holding TeX Gyre Heros OpenType files across Linux and macOS TeX Live trees."""
+    dirs: List[Path] = [
+        TEXGYRE_DIR,
+        Path("/Library/TeX/Root/texmf-dist/fonts/opentype/public/tex-gyre"),
+    ]
+    texlive_root = Path("/usr/local/texlive")
+    if texlive_root.is_dir():
+        dirs.extend(sorted(texlive_root.glob("*/texmf-dist/fonts/opentype/public/tex-gyre"), reverse=True))
+    dirs.append(Path("/opt/homebrew/share/texmf-dist/fonts/opentype/public/tex-gyre"))
+    kpse = shutil.which("kpsewhich")
+    if kpse:
+        try:
+            proc = subprocess.run([kpse, HEROS_FILES[0]], capture_output=True, text=True, timeout=5, check=False)
+            found = proc.stdout.strip()
+            if proc.returncode == 0 and found:
+                dirs.append(Path(found).parent)
+        except (OSError, subprocess.SubprocessError):
+            pass
+    seen = set()
+    unique: List[Path] = []
+    for d in dirs:
+        if d not in seen:
+            seen.add(d)
+            unique.append(d)
+    return unique
+
+
 def font_name() -> str:
     """The first font of the chain that matplotlib can find (TeX Gyre Heros is registered from the TeX Live tree first)."""
     if "font" not in _state:
+        import logging
         from matplotlib import font_manager
 
-        for f in HEROS_FILES:
-            path = TEXGYRE_DIR / f
-            if path.is_file():
-                font_manager.fontManager.addfont(str(path))
+        fm_logger = logging.getLogger("matplotlib.font_manager")
+        prev_level = fm_logger.level
+        if prev_level < logging.ERROR:
+            fm_logger.setLevel(logging.ERROR)  # avoid stderr noise when an intermediate fallback in FONT_CHAIN is absent on this OS
+        for folder in _texgyre_dirs():
+            if (folder / HEROS_FILES[0]).is_file():
+                for f in HEROS_FILES:
+                    path = folder / f
+                    if path.is_file():
+                        font_manager.fontManager.addfont(str(path))
+                break
         chosen = FONT_CHAIN[-1]
         for family in FONT_CHAIN:
             try:
@@ -215,27 +276,40 @@ def rc() -> dict:
     chain = [font_name()] + [f for f in FONT_CHAIN if f != font_name()]
     return {
         "font.family": chain,
-        "font.size": 9,
-        "axes.titlesize": 10,
-        "axes.labelsize": 9,
-        "xtick.labelsize": 8,
-        "ytick.labelsize": 8,
-        "legend.fontsize": 8,
-        "legend.frameon": False,
+        "font.size": 9.5,
+        "axes.titlesize": 11.0,
+        "axes.titleweight": "bold",
+        "axes.titlepad": 8.0,
+        "axes.labelsize": 9.8,
+        "axes.labelpad": 5.0,
+        "xtick.labelsize": 8.5,
+        "ytick.labelsize": 8.5,
+        "figure.titlesize": 12.5,
+        "figure.titleweight": "bold",
+        "legend.fontsize": 8.2,
+        "legend.frameon": True,
+        "legend.framealpha": 0.92,
+        "legend.facecolor": "white",
+        "legend.edgecolor": "#cccccc",
+        "legend.fancybox": True,
+        "legend.borderpad": 0.4,
+        "legend.handlelength": 2.0,
         "figure.facecolor": "white",
         "axes.facecolor": "white",
         "savefig.facecolor": "white",
-        "axes.edgecolor": "#555555",
-        "axes.linewidth": 0.8,
+        "axes.edgecolor": "#444851",
+        "axes.linewidth": 0.9,
         "axes.grid": True,
-        "grid.color": "#e6e6e6",
-        "grid.linewidth": 0.6,
+        "grid.color": "#d4d7de",
+        "grid.linestyle": ":",
+        "grid.linewidth": 0.7,
+        "grid.alpha": 0.65,
         "axes.axisbelow": True,
         "axes.spines.top": False,
         "axes.spines.right": False,
         "axes.prop_cycle": cycler(color=list(PETROFF6)),
-        "lines.linewidth": 1.4,
-        "lines.markersize": 5,
+        "lines.linewidth": 1.5,
+        "lines.markersize": 5.2,
         "image.cmap": SEQUENTIAL,
         "pdf.fonttype": 3,  # TeX Gyre Heros is OpenType CFF (.otf); Type 3 embeds scalable vector Bezier paths without Poppler CFF/TrueType warnings
         "text.parse_math": False,  # text in a figure is literal: a title in the data such as "$e^+e^-\\rightarrow\\textrm{Hadrons}$" is no formula (mathtext failed the figure)

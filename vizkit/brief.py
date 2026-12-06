@@ -825,7 +825,7 @@ def draw_points(f: dict, data: dict, w: float, h: float, out: Path) -> None:
                 if err:
                     ax.fill_between(x, [y - e for y, e in zip(s["y"], err[0])], [y + e for y, e in zip(s["y"], err[1])], color=color, alpha=0.25, linewidth=0)
             else:
-                ax.errorbar(x, s["y"], yerr=err, fmt=marker, color=color, markeredgecolor="#222222", markersize=3.5 if small else 4.5, elinewidth=0.9, capsize=1.5, label=s["name"])
+                ax.errorbar(x, s["y"], yerr=err, fmt=marker, color=color, markeredgecolor="#222222", markersize=3.8 if small else 4.8, elinewidth=0.95, capsize=1.6, label=s["name"])
         ax.set_xlabel(f.get("xlabel", ""), fontsize=7 if small else 8)
         ax.set_ylabel(f.get("ylabel", ""), fontsize=7 if small else 8)
         ax.tick_params(labelsize=6.5 if small else 7.5)
@@ -835,6 +835,8 @@ def draw_points(f: dict, data: dict, w: float, h: float, out: Path) -> None:
             ax.set_xscale("log")
         if f.get("logy"):
             ax.set_yscale("log")
+        else:
+            ax.margins(y=0.14)
         if len(data["series"]) > 1:
             ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=1 if small else len(data["series"]), frameon=False, fontsize=6.5 if small else 7.5)
         fig.tight_layout(pad=0.4)

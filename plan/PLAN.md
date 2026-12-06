@@ -74,3 +74,8 @@ it was meant to move did, and by what else moved.
 
 - 2026-11-30: made general (any project, any agent), set apart from the projects it serves (a viz session of its
   own, `viz/` its own repository), and published as 0.8.0.
+- 2026-12-06: upgraded visual craft across the kit — cross-platform TeX Gyre Heros font discovery, 3-tier bold house
+  typography and layered pastel/accent palette (`vizkit/style.py`), reusable composition toolkit and deterministic
+  bounding-box layout QA linter (`vizkit/figures/craft.py`, `viz layout-check`), upgraded built-in views (`F0`–`F4`,
+  `primer`, `brief`), domain-agnostic `diagnostic_triptych` and `timeline_summary` composite views (`F5`), and the
+  visual craft playbook (`docs/DESIGN.md`).

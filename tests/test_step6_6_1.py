@@ -246,7 +246,8 @@ class GuideTests(MachineCase):
         self.assertEqual((REPO / "docs" / "reading-list.txt").read_text(encoding="utf-8"),
                          "docs/KICKOFF.md\tthe order of work: eleven steps, one page\n"
                          "docs/ADOPTING.md\tone item per step: how each is done, with the standing rules\n"
-                         "docs/HOWTO-agents.md\tthe manual for after the adoption\n")
+                         "docs/HOWTO-agents.md\tthe manual for after the adoption\n"
+                         "docs/DESIGN.md\tvisual craft: layout, typography, layered colour, callouts and the visual QA loop\n")
 
     def test_viz_guide_and_paths_R4(self):
         from vizkit import __version__
@@ -259,9 +260,10 @@ class GuideTests(MachineCase):
             f"1. {kit / 'docs' / 'KICKOFF.md'}  -  the order of work: eleven steps, one page",
             f"2. {kit / 'docs' / 'ADOPTING.md'}  -  one item per step: how each is done, with the standing rules",
             f"3. {kit / 'docs' / 'HOWTO-agents.md'}  -  the manual for after the adoption",
+            f"4. {kit / 'docs' / 'DESIGN.md'}  -  visual craft: layout, typography, layered colour, callouts and the visual QA loop",
             "Read every file above, whole, in this order. Then follow the order of work in the first one, in your project's folder, as its viz session.", ""])
         code, out, err = call_main("guide", "--paths")
-        self.assertEqual((code, out), (0, "".join(f"{kit / 'docs' / n}\n" for n in ("KICKOFF.md", "ADOPTING.md", "HOWTO-agents.md"))))
+        self.assertEqual((code, out), (0, "".join(f"{kit / 'docs' / n}\n" for n in ("KICKOFF.md", "ADOPTING.md", "HOWTO-agents.md", "DESIGN.md"))))
         for path in out.split():
             self.assertTrue(os.path.isabs(path) and os.path.isfile(path), path)
 
@@ -281,7 +283,7 @@ class GuideTests(MachineCase):
     def test_guide_needs_no_project_and_the_wrapper_runs_it_from_anywhere(self):
         res = run_viz("guide", "--paths", cwd=self.tmp)
         self.assertEqual(res.returncode, 0, res.stderr)
-        self.assertEqual(len(res.stdout.split("\n")), 4)
+        self.assertEqual(len(res.stdout.split("\n")), 5)
 
 
 # ---- R5: viz doctor ----------------------------------------------------------------------------------------------------
@@ -476,7 +478,7 @@ class WordingTests(TempCase):
         text = (REPO / "docs" / "KICKOFF.md").read_text(encoding="utf-8")
         first = flat(text.split("\n\n")[1])
         self.assertTrue(first.startswith("For an agent whose user asked it to visualize the project it works in, or to adopt viz there, and for a user who wants that. "
-                                         "Read the three files that `viz guide` lists, whole, before the first command."), first)
+                                         "Read the files that `viz guide` lists, whole, before the first command."), first)
         self.assertIn("`~/AI-management/viz/docs/ADOPTING.md` with the same number says how it is done", first)
         words = flat(text.split("## The words to give the session")[1].split("These words")[0]).replace("> ", "")
         self.assertEqual(words, "Read the files that `~/AI-management/viz/bin/viz guide` lists and adopt viz in this project, in the order of `KICKOFF.md`, as this project's viz session: work only in `viz/`, which is its own git repository. "
