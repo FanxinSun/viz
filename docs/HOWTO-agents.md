@@ -55,6 +55,7 @@ records.
 - **Ledgers** (`viz ledger`, `viz question`, `viz block`, `viz eye`) hold states and **never an order**. Use the commands, not the files.
   `viz block add` for what stops you; the build raises the automatic blockers itself. When one takes over the cause of a blocker you
   declared, resolve yours as superseded and name the automatic one (`viz block resolve B1 "superseded by auto-…"`): the build does not link the two.
+- **Figures for a reader** (a report, a slide): `DESIGN.md`, section 1; then `viz set-check`.
 - **The standing rules** (the plan, another session's checkout, pushing) are the rules block of `ADOPTING.md`.
 - **Stale** means the status page differs from the snapshot, ledger entry or product it was built from (a hash, not a time). Ledger commands refresh the
   pages; after a change made outside viz run `viz status` (`viz build` if products moved). `viz check` says `status_stale`; `viz pdf` snapshots the page on disk.

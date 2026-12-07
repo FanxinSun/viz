@@ -2,6 +2,10 @@
 
 * ``diagnostic_triptych``: Overview correlation -> Zoomed focal mechanism -> Bias/residual vs coordinate.
 * ``timeline_summary``: Synchronized timeline(s) with phase windows & event badges -> Stacked breakdown -> Before/after benchmark.
+
+Both letter their panels ``A.``, ``B.``, ``C.`` in reading order, and both take ``options.focus``, the case of interest of the
+figure set (``docs/DESIGN.md``, section 6): ``{case, series: [...]}`` in the triptych (values of ``series_id``),
+``{case, categories: [...]}`` in the timeline summary (categories of the breakdown and the benchmark), with an optional ``label``.
 """
 
 from __future__ import annotations
@@ -18,6 +22,24 @@ from . import craft
 from .base import Rendered
 
 _MAX_TABLE_ROWS = 200_000
+#: the slots of the breakdown's stacks: none is slot 1, which is the timeline's trace (one colour keeps one meaning in a figure)
+_STACK_SLOTS = (2, 4, 6, 5, 3)
+
+
+def _focus(opts: dict, view: str, key: str, known) -> Tuple[Optional[str], List[str], str]:
+    """``(case, members, legend label)`` of ``options.focus``, or ``(None, [], "")``: ``key`` is ``series`` or ``categories``, and every
+    member must be among ``known``, so that a case that the data does not hold is refused and never silently left unmarked."""
+    focus = opts.get("focus")
+    if not focus:
+        return None, [], ""
+    case = str(focus.get("case") or "").strip()
+    members = [str(m) for m in focus.get(key) or []]
+    if not case or not members:
+        raise VizError(f"{view}: options.focus needs 'case' (the name of the case of interest) and '{key}' (where it is in the data)")
+    missing = [m for m in members if m not in set(known)]
+    if missing:
+        raise VizError(f"{view}: options.focus.{key}: {', '.join(missing)} {'is' if len(missing) == 1 else 'are'} not in the data")
+    return case, members, str(focus.get("label") or case)
 
 
 def _read_table(ctx, pid: str) -> Tuple[Optional[List[str]], Optional[List[List[str]]], Optional[str]]:
@@ -149,11 +171,19 @@ def diagnostic_triptych(ctx, spec) -> Rendered:
     series_col = opts.get("series_id")
     series_ids = _str_col(data, _col_index(header, series_col, pid)) if series_col else [""] * len(data)
 
+    focus_case, focus_series, focus_label = _focus(opts, "diagnostic_triptych", "series", series_ids)
+    #: with a case of interest the focus colour is the case's alone, and a limit line is what the house style says of a reference line
+    limit_color = style.REFERENCE_LINE if focus_case else style.ACCENTS["crimson"]
+
     uniq_groups = list(dict.fromkeys(groups))
     style.check_series_count(len(uniq_groups), "groups")
     uniq_styles = list(dict.fromkeys(styles))
     linestyles = ("-", "--", "-.", ":")
-    group_color = {g: style.PETROFF6[i] for i, g in enumerate(uniq_groups)}
+    # with a case of interest no group takes the palette's red (slot 3): it is too close to the focus colour to tell the case apart
+    group_slots = [slot for slot in range(1, len(style.PETROFF6) + 1) if not (focus_case and slot == 3)]
+    if len(uniq_groups) > len(group_slots):
+        raise VizError(f"diagnostic_triptych: {len(uniq_groups)} groups with a case of interest is more than {len(group_slots)}: the palette's red is left to the case")
+    group_color = {g: style.slot_color(group_slots[i]) for i, g in enumerate(uniq_groups)}
     style_ls = {s: linestyles[i % len(linestyles)] for i, s in enumerate(uniq_styles)}
 
     pooled = _stats_row("pooled", x, y, bias)
@@ -190,9 +220,12 @@ def diagnostic_triptych(ctx, spec) -> Rendered:
         ax_a, ax_b, ax_c = craft.make_canvas(fig, "1x3", suptitle=suptitle)
 
         def plot_traces(ax, x_arr, y_arr, lw=1.35, alpha=0.82):
-            for (g, st_val, _sid), idxs in trajectories.items():
+            for (g, st_val, sid), idxs in trajectories.items():
                 ii = np.array(idxs, dtype=int)
-                ax.plot(x_arr[ii], y_arr[ii], color=group_color[g], linestyle=style_ls[st_val], linewidth=lw, alpha=alpha, zorder=3)
+                if sid in focus_series:  # the case of interest: the same mark in the three panels
+                    craft.focus_line(ax, x_arr[ii], y_arr[ii], focus_case, linewidth=lw + 0.9, linestyle=style_ls[st_val])
+                else:
+                    ax.plot(x_arr[ii], y_arr[ii], color=group_color[g], linestyle=style_ls[st_val], linewidth=lw, alpha=alpha, zorder=3)
 
         # Panel A: Overview
         plot_traces(ax_a, x, y, lw=1.35, alpha=0.82)
@@ -229,6 +262,8 @@ def diagnostic_triptych(ctx, spec) -> Rendered:
             handles_a.append(Line2D([], [], color="#111111", linestyle="-.", lw=1.3, label="OLS fit"))
         if parity:
             handles_a.append(Line2D([], [], color="#444444", linestyle=":", lw=1.1, label="y = x parity"))
+        if focus_case:
+            handles_a.append(craft.focus_handle(focus_label, kind="line"))
         craft.styled_legend(ax_a, handles=handles_a, loc="lower right", fontsize=7.6)
         _apply_callouts(ax_a, callouts.get("A"))
 
@@ -242,11 +277,11 @@ def diagnostic_triptych(ctx, spec) -> Rendered:
         plot_traces(ax_b, x, y, lw=1.35, alpha=0.85)
         b_handles = []
         for hl in zoom.get("hlines") or []:
-            ln = ax_b.axhline(hl["y"], color=hl.get("color", style.ACCENTS["crimson"]), linestyle=hl.get("ls", "--"), linewidth=1.25, zorder=5, label=hl.get("label"))
+            ln = ax_b.axhline(hl["y"], color=hl.get("color", limit_color), linestyle=hl.get("ls", "--"), linewidth=1.25, zorder=5, label=hl.get("label"))
             if hl.get("label"):
                 b_handles.append(ln)
         for vl in zoom.get("vlines") or []:
-            ln = ax_b.axvline(vl["x"], color=vl.get("color", style.ACCENTS["crimson"]), linestyle=vl.get("ls", "--"), linewidth=1.25, zorder=5, label=vl.get("label"))
+            ln = ax_b.axvline(vl["x"], color=vl.get("color", limit_color), linestyle=vl.get("ls", "--"), linewidth=1.25, zorder=5, label=vl.get("label"))
             if vl.get("label"):
                 b_handles.append(ln)
         for dl in zoom.get("diag_lines") or []:
@@ -388,6 +423,17 @@ def timeline_summary(ctx, spec) -> Rendered:
                                  "note": f"before={b:g}, after={a:g}"})
         bm_parsed = (benchmark, cats, before, after, ratios)
 
+    focus_case, focus_cats, focus_label = _focus(opts, "timeline_summary", "categories",
+                                                 (bd_parsed[1] if bd_parsed else []) + (bm_parsed[1] if bm_parsed else []))
+
+    def mark_focus(ax, xs, cats) -> bool:
+        """Tint the column and set the tick label of each category of the case of interest; True when the panel shows one."""
+        hits = [i for i, c in enumerate(cats) if c in focus_cats]
+        for i in hits:
+            craft.focus_band(ax, float(xs[i]) - 0.5, float(xs[i]) + 0.5, focus_case)
+            craft.focus_tick(ax, i, focus_case)
+        return bool(hits)
+
     has_bottom = bd_parsed is not None or bm_parsed is not None
     if len(timelines) == 2 and has_bottom:
         layout = "2timelines+2"
@@ -413,9 +459,11 @@ def timeline_summary(ctx, spec) -> Rendered:
             fig.suptitle(suptitle, fontsize=12.5, fontweight="bold")
             tl_axes = [fig.add_subplot(len(timelines), 1, i + 1) for i in range(len(timelines))]
             ax_bl = ax_br = None
+        n_timelines = min(len(tl_axes), len(tl_parsed))
+        has_breakdown = ax_bl is not None and bd_parsed is not None  # the panels are lettered in reading order, never named by position
 
         for idx, (ax, (tl, t, y, y2)) in enumerate(zip(tl_axes, tl_parsed)):
-            prefix = ("Top." if len(tl_axes) > 1 and idx == 0 else ("Middle." if idx == 1 else "Top.")) if has_bottom else f"Panel {idx + 1}."
+            prefix = craft.panel_prefix(idx)
             for p_idx, ph in enumerate(tl.get("phases") or []):
                 tw = tuple(ph["tail_window"]) if ph.get("tail_window") else None
                 craft.phase_band(ax, ph["x0"], ph["x1"], ph.get("label"), index=p_idx, sublabel=ph.get("sublabel"), tail_window=tw)
@@ -470,15 +518,18 @@ def timeline_summary(ctx, spec) -> Rendered:
             xs = np.arange(len(cats), dtype=float)
             bottom = np.zeros(len(cats), dtype=float)
             for k, (st_spec, vals) in enumerate(stacks):
-                col = st_spec.get("color") or style.PETROFF6[(k + 5) % len(style.PETROFF6)]
+                col = st_spec.get("color") or style.slot_color(_STACK_SLOTS[k % len(_STACK_SLOTS)])
                 ax_bl.bar(xs, vals, bottom=bottom, width=0.65, color=col, alpha=0.88, label=st_spec.get("label") or st_spec["col"], zorder=3)
                 bottom = bottom + vals
             sublabels = [f"({pcts[i]:.2f}%)" if pcts is not None and math.isfinite(pcts[i]) else None for i in range(len(cats))]
             craft.label_bars(ax_bl, xs, totals, sublabels=sublabels, fmt=bd.get("fmt", "{:.0f}"), fontsize=7.4, headroom=1.28)
             ax_bl.set_xticks(xs, cats, rotation=28 if len(cats) > 6 else 0, ha="right" if len(cats) > 6 else "center", fontsize=8.0)
             ax_bl.set_ylabel(bd.get("ylabel") or "value")
-            craft.panel_title(ax_bl, bd.get("title") or "Per-Item Breakdown", prefix="Bottom-Left.")
-            craft.styled_legend(ax_bl, loc="upper right", fontsize=7.6)
+            craft.panel_title(ax_bl, bd.get("title") or "Per-Item Breakdown", prefix=craft.panel_prefix(n_timelines))
+            handles_bl, _ = ax_bl.get_legend_handles_labels()
+            if focus_case and mark_focus(ax_bl, xs, cats):
+                handles_bl.append(craft.focus_handle(focus_label, kind="band"))
+            craft.styled_legend(ax_bl, handles=handles_bl, loc="upper right", fontsize=7.6)
         elif ax_bl is not None:
             ax_bl.set_visible(False)
 
@@ -487,7 +538,7 @@ def timeline_summary(ctx, spec) -> Rendered:
             xs = np.arange(len(cats), dtype=float)
             w = 0.36
             ax_br.bar(xs - w / 2, before, width=w, color="#7f858d", alpha=0.88, label=bm.get("before_label") or bm["before_col"], zorder=3)
-            ax_br.bar(xs + w / 2, after, width=w, color=style.PETROFF6[0], alpha=0.90, label=bm.get("after_label") or bm["after_col"], zorder=3)
+            ax_br.bar(xs + w / 2, after, width=w, color=style.ACCENTS["emerald"], alpha=0.90, label=bm.get("after_label") or bm["after_col"], zorder=3)
             fmt = bm.get("fmt", "{:.1f}")
             craft.label_bars(ax_br, xs - w / 2, before, fmt=fmt, fontsize=7.4, color="#333333", headroom=1.28)
             sub_r = [f"({r:.2f}×)" if (bm.get("show_ratio", True) and not math.isnan(r)) else None for r in ratios]
@@ -495,8 +546,11 @@ def timeline_summary(ctx, spec) -> Rendered:
                              sub_color=style.ACCENTS["emerald"], headroom=1.28)
             ax_br.set_xticks(xs, cats, fontsize=8.2)
             ax_br.set_ylabel(bm.get("ylabel") or "wall time")
-            craft.panel_title(ax_br, bm.get("title") or "Before vs After Comparison", prefix="Bottom-Right.")
-            craft.styled_legend(ax_br, loc="upper left", fontsize=7.6)
+            craft.panel_title(ax_br, bm.get("title") or "Before vs After Comparison", prefix=craft.panel_prefix(n_timelines + (1 if has_breakdown else 0)))
+            handles_br, _ = ax_br.get_legend_handles_labels()
+            if focus_case and mark_focus(ax_br, xs, cats):
+                handles_br.append(craft.focus_handle(focus_label, kind="band"))
+            craft.styled_legend(ax_br, handles=handles_br, loc="upper left", fontsize=7.6)
         elif ax_br is not None:
             ax_br.set_visible(False)
 

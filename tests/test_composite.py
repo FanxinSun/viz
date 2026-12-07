@@ -1,4 +1,4 @@
-"""Tests for F5 composite views (diagnostic_triptych and timeline_summary) and viz layout-check."""
+"""Tests for F5 composite views (diagnostic_triptych and timeline_summary), viz layout-check, and viz set-check on a set of the two."""
 
 from __future__ import annotations
 
@@ -8,12 +8,15 @@ import math
 import unittest
 from pathlib import Path
 
+import matplotlib
 from common import TempCase, call_main, make_project, write_file
 from matplotlib.backends.backend_agg import FigureCanvasAgg
+from matplotlib.colors import to_hex
 from matplotlib.figure import Figure
+from matplotlib.text import Text
 from test_figures_f1 import VERDICT_WORDS
 from vizkit import build, cards, iterations, style
-from vizkit.figures import craft
+from vizkit.figures import craft, setcheck
 from vizkit.figures.context import build_context
 from vizkit.figures.inventory import plan_inventory
 
@@ -253,6 +256,169 @@ class CompositeViewsTests(TempCase):
             joined = " ".join(t.get_text() for t in fig.findobj(lambda o: hasattr(o, "get_text")) if t.get_text())
             for w in VERDICT_WORDS + ("d = ",):
                 self.assertNotIn(w, joined.lower(), f"{fid}: {w}")
+
+
+
+SET = (
+    "sets:\n"
+    "  - id: field-report\n"
+    "    reader: the laboratory that wrote the test procedure and has not seen the recordings\n"
+    "    reference: the test procedure, revision C\n"
+    "    focus:\n"
+    "      - {case: run 03, why: the one run whose budget share is the lowest}\n"
+    "    hidden:\n"
+    "      - {term: estimator B, why: our own method}\n"
+    "    must_show:\n"
+    "      - {term: Limit A, why: the reader's own limit, in: [F5-triptych]}\n"
+    "    figures:\n"
+    "      - {id: F5-triptych, point: the two channels agree over the whole range}\n"
+    "      - {id: F5-timeline, point: the time goes into the two phases}\n"
+)
+TRIPTYCH_FOCUS = "      focus: {case: run 03, series: [grp_3_mode_a, grp_3_mode_b], label: 'run 03 (lowest share)'}\n"
+TIMELINE_FOCUS = "      focus: {case: run 03, categories: [run_03]}\n"
+
+
+class FigureSetTests(CompositeViewsTests):
+    """The two composite figures as one set made for a reader: lettered panels, the case of interest in both, the set's declarations."""
+
+    def declare(self, sets: str = SET, triptych: str = TRIPTYCH_FOCUS, timeline: str = TIMELINE_FOCUS, keep_stack_colour: bool = False) -> None:
+        path = self.root / "viz" / "figures.yaml"
+        text = path.read_text(encoding="utf-8")
+        head, tail = text.split("  - id: F5-timeline\n")
+        tail_view, tail_rest = tail.split("    options:\n", 1)
+        if not keep_stack_colour:  # the bed gives one stack the focus colour by hand
+            tail_rest = tail_rest.replace(", color: '#c41e3a'}", "}")
+        write_file(path, head.replace("    options:\n", "    options:\n" + triptych, 1) + "  - id: F5-timeline\n" + tail_view + "    options:\n" + timeline + tail_rest + sets)
+
+    def figures(self) -> dict:
+        from vizkit.products import load_products
+        from vizkit.project import Project
+        from vizkit.watch import load_watch
+
+        project = Project.discover(self.root).load()
+        products = load_products(project)
+        watch = load_watch(project, products)
+        if not iterations.load_iterations(project):
+            iterations.open_iteration(project, "set test", iid="it1", watch=watch)
+        res = build.run_build(project, products, watch)
+        ctx = build_context(res.gathered, res.record, blind=False, results=None, code_digest=res.code_digest)
+        out = {}
+        for spec in plan_inventory(project, watch, products, lambda _: False):
+            if spec.id.startswith("F5-"):
+                rendered = project.view(spec.view).func(ctx, spec)
+                fig = Figure(figsize=rendered.figsize)
+                FigureCanvasAgg(fig)
+                with matplotlib.rc_context(style.rc()):
+                    rendered.draw(fig)
+                    fig.canvas.draw()
+                out[spec.id] = fig
+        return out
+
+    def test_the_panels_are_lettered_in_reading_order_and_none_is_named_by_its_position(self):
+        figs = self.figures()
+        self.assertEqual([t.split(".")[0] for _, t in setcheck.panels(figs["F5-triptych"])], ["A", "B", "C"])
+        self.assertEqual([t.split("\n")[0] for _, t in setcheck.panels(figs["F5-timeline"])],
+                         ["A. Run A Synchronized Stream", "B. Run B Synchronized Stream", "C. Per-Run Budget", "D. Before vs After Benchmark"])
+        for fig in figs.values():
+            self.assertEqual([f for f in setcheck.check_conventions(fig) if f["severity"] != "note"], [])
+
+    def test_no_colour_of_the_timeline_summary_has_two_meanings(self):
+        found = setcheck.check_conventions(self.figures()["F5-timeline"])
+        self.assertEqual([f["what"] for f in found if f["kind"] == "colour_two_meanings"], [])
+
+    def test_without_the_option_no_case_is_marked_and_with_it_every_figure_marks_it(self):
+        self.assertEqual({k: setcheck.focus_cases(f) for k, f in self.figures().items()}, {"F5-triptych": set(), "F5-timeline": set()})
+        self.declare(sets="")
+        figs = self.figures()
+        self.assertEqual({k: setcheck.focus_cases(f) for k, f in figs.items()}, {"F5-triptych": {"run 03"}, "F5-timeline": {"run 03"}})
+        trip = figs["F5-triptych"].findobj(lambda a: a.get_gid() == "viz-focus:run 03")
+        self.assertEqual(len(trip), 6)  # two series of the case, in each of the three panels
+        self.assertEqual({to_hex(a.get_color()) for a in trip}, {style.FOCUS["color"]})
+        groups = {e["label"]: e["color"] for e in setcheck.legend_entries(figs["F5-triptych"]) if e["label"].startswith("grp_")}
+        self.assertEqual(groups, {"grp_1": style.PETROFF6[0], "grp_2": style.PETROFF6[1], "grp_3": style.PETROFF6[3]})  # the palette's red is left to the case
+        ticks = [a.get_text() for a in figs["F5-timeline"].findobj(Text) if a.get_gid() == "viz-focus:run 03"]
+        self.assertEqual(ticks, ["run_03"])
+        legend = [t.get_text() for t in figs["F5-triptych"].axes[0].get_legend().get_texts()]
+        self.assertIn("run 03 (lowest share)", legend)
+        for fig in figs.values():
+            self.assertEqual(craft.check_layout(fig), [])
+
+    def test_a_case_that_the_data_does_not_hold_is_refused(self):
+        self.declare(sets="", timeline="      focus: {case: run 09, categories: [run_09]}\n")
+        code, out, err = call_main("--project", str(self.root), "iter", "open", "bad focus", "--id", "it1")
+        code, out, err = call_main("--project", str(self.root), "layout-check")
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("options.focus.categories: run_09 is not in the data", out + err)
+
+    def test_set_check_passes_a_set_that_keeps_what_it_declared(self):
+        self.declare()
+        call_main("--project", str(self.root), "iter", "open", "set test", "--id", "it1")
+        code, out, err = call_main("--project", str(self.root), "set-check")
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertIn("set field-report (reader: the laboratory that wrote the test procedure and has not seen the recordings): 2 of 2 figures drawn", out)
+        self.assertIn("OK    field-report", out)
+        self.assertIn("set-check (it1): 1 set checked, 0 failed, 0 warned, 0 noted", out)
+        code, out, err = call_main("--project", str(self.root), "set-check", "--set", "field-report", "--iteration", "it1")
+        self.assertEqual((code, err), (0, ""), out)
+        code, out, err = call_main("--project", str(self.root), "layout-check")
+        self.assertEqual((code, err), (0, ""), out)
+
+    def test_the_case_under_its_own_name_in_both_figures_is_one_thing_in_one_colour(self):
+        self.declare(triptych="      focus: {case: run 03, series: [grp_3_mode_a, grp_3_mode_b]}\n")  # a line here, a band in the timeline summary
+        call_main("--project", str(self.root), "iter", "open", "set test", "--id", "it1")
+        code, out, err = call_main("--project", str(self.root), "set-check")
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertIn("set-check (it1): 1 set checked, 0 failed, 0 warned, 0 noted", out)
+
+    def test_set_check_finds_a_forgotten_mark_a_drawn_and_a_read_hidden_term_and_a_term_that_must_show(self):
+        self.declare(timeline="", sets=SET.replace("estimator B", "Limit B").replace("term: Limit A,", "term: from the recorded trace,"))
+        text = (self.root / "viz" / "figures.yaml").read_text(encoding="utf-8")
+        write_file(self.root / "viz" / "figures.yaml", text.replace("      - {term: Limit B, why: our own method}\n",
+                                                                     "      - {term: Limit B, why: our own method}\n      - {term: pct_budget, why: its column}\n"))
+        call_main("--project", str(self.root), "iter", "open", "set test", "--id", "it1")
+        code, out, err = call_main("--project", str(self.root), "set-check")
+        self.assertEqual((code, err), (1, ""), out)
+        lines = out.splitlines()
+        self.assertIn("WARN  F5-timeline  focus_not_marked  figure: the case of interest 'run 03' is not marked: mark it as in the other figures, "
+                      "or give this figure a no_focus reason", lines)
+        self.assertIn("FAIL  F5-triptych  hidden_term_drawn  text: 'Limit B' must stay hidden from this reader and is written on the figure", lines)
+        self.assertTrue(any(l.startswith("FAIL  F5-timeline  hidden_term_read  inputs: 'pct_budget' must stay hidden") for l in lines), out)
+        self.assertIn("FAIL  F5-triptych  must_show_missing  text: 'from the recorded trace' must stay visible and is not written on the figure", lines)
+        self.assertNotIn("OK    field-report", out)
+        self.assertIn("set-check (it1): 1 set checked, 3 failed, 1 warned, 0 noted", out)
+
+    def test_the_focus_colour_given_to_something_else_is_found_and_a_limit_line_leaves_it_to_the_case(self):
+        self.declare(keep_stack_colour=True)
+        call_main("--project", str(self.root), "iter", "open", "set test", "--id", "it1")
+        code, out, err = call_main("--project", str(self.root), "set-check")
+        self.assertEqual((code, err), (1, ""), out)
+        warned = [l for l in out.splitlines() if l.startswith("WARN")]
+        self.assertEqual(len(warned), 1, out)  # the stack coloured by hand; the limit lines of the triptych are not in the focus colour
+        self.assertTrue(warned[0].startswith("WARN  F5-timeline  focus_colour_reused  C. Per-Run Budget: 'End-of-stroke' is drawn in the colour of the case of interest"), out)
+
+    def test_a_no_focus_reason_exempts_a_figure_and_an_unknown_figure_or_set_is_refused(self):
+        self.declare(timeline="", sets=SET.replace("point: the time goes into the two phases}", "point: the time goes into the two phases, no_focus: one run only}"))
+        call_main("--project", str(self.root), "iter", "open", "set test", "--id", "it1")
+        code, out, err = call_main("--project", str(self.root), "set-check")
+        self.assertEqual((code, err), (0, ""), out)
+        code, out, err = call_main("--project", str(self.root), "set-check", "--set", "other")
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("declares no figure set 'other'", out + err)
+        text = (self.root / "viz" / "figures.yaml").read_text(encoding="utf-8")
+        write_file(self.root / "viz" / "figures.yaml", text.replace("{id: F5-triptych, point", "{id: F5-missing, point"))
+        code, out, err = call_main("--project", str(self.root), "set-check")
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("figure set 'field-report': F5-missing is not in the figure inventory", out + err)
+
+    def test_a_project_without_a_set_is_told_so_and_a_set_without_its_reader_is_refused(self):
+        call_main("--project", str(self.root), "iter", "open", "set test", "--id", "it1")
+        code, out, err = call_main("--project", str(self.root), "set-check")
+        self.assertEqual((code, err), (0, ""), out)
+        self.assertIn("declares no figure set", out)
+        self.declare(sets=SET.replace("    reader: the laboratory that wrote the test procedure and has not seen the recordings\n", ""))
+        code, out, err = call_main("--project", str(self.root), "set-check")
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("'reader' is a required property", out + err)
 
 
 if __name__ == "__main__":

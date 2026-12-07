@@ -145,10 +145,12 @@ SERIES_YAML = """\
 
 FIGURES_YAML = """\
 # viz/figures.yaml: optional. `disable` removes figures of the default inventory by id or glob; `extra` adds figures drawn by the
-# project's own views (registered in viz/local/).
+# project's own views (registered in viz/local/); `sets` declares the figures made for one reader, which `viz set-check` checks
+# (the kit's docs/DESIGN.md, section 1).
 #
 # disable: ["F0-*"]
 # extra: [{id: F1-my-overlay, view: my_overlay, params: [chi2_dndeta]}]
+# sets: [{id: report, reader: "who reads it, and what they know", figures: [{id: F1-my-overlay, point: "what it shows this reader"}]}]
 {}
 """
 

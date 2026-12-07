@@ -326,14 +326,15 @@ def cmd_check(args) -> int:
 
 
 def cmd_layout_check(args) -> int:
-    """Render planned figures in memory and check bounding boxes for text/legend overlaps, clipping, and tick crowding."""
+    """Render planned figures in memory and check bounding boxes for text/legend overlaps, clipping, and tick crowding,
+    and each figure's conventions: no panel named by its position, letters in reading order, one colour per legend label."""
     import matplotlib
     from matplotlib.backends.backend_agg import FigureCanvasAgg
     from matplotlib.figure import Figure
 
     from . import build, iterations, style
     from .errors import Refused
-    from .figures import craft
+    from .figures import craft, setcheck
     from .figures.context import build_context
     from .products import ProductSet
 
@@ -359,7 +360,7 @@ def cmd_layout_check(args) -> int:
             fig = Figure(figsize=rendered.figsize)
             FigureCanvasAgg(fig)
             rendered.draw(fig)
-            issues = craft.check_layout(fig)
+            issues = craft.check_layout(fig) + [c for c in setcheck.check_conventions(fig) if c["severity"] == "warn"]
             if not issues:
                 print(f"OK    {spec.id}")
             else:
@@ -368,6 +369,77 @@ def cmd_layout_check(args) -> int:
                     print(f"WARN  {spec.id}  {iss['kind']}  {iss['where']}: {iss['what']}")
     print(f"layout-check ({rec['id']}): {checked} figure{'s' if checked != 1 else ''} checked, {total_warns} warning{'s' if total_warns != 1 else ''}")
     return 1 if total_warns else 0
+
+
+def cmd_set_check(args) -> int:
+    """Render the figures of each set that viz/figures.yaml declares for a reader, in memory, and check what the set declared."""
+    import matplotlib
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
+
+    from . import build, iterations, style
+    from .errors import Refused
+    from .figures import setcheck
+    from .figures.context import build_context
+    from .figures.inventory import load_figures_config
+    from .products import ProductSet
+
+    project, products, watch = _load(args)
+    sets = load_figures_config(project).get("sets") or []
+    if args.set:
+        sets = [s for s in sets if s["id"] == args.set]
+        if not sets:
+            raise Refused(f"viz/figures.yaml declares no figure set '{args.set}' (sets:)")
+    if not sets:
+        print("set-check: viz/figures.yaml declares no figure set (sets:); a set is a group of figures made for one reader")
+        return 0
+    records = iterations.load_iterations(project)
+    rec = iterations.find_record(records, args.iteration) if args.iteration else (iterations.open_record(records) or (records[-1] if records else None))
+    if rec is None:
+        raise Refused("no iteration exists yet; open one with viz iter open")
+    _, history, baseline = build.load_history(project, records, rec["id"])
+    ps = ProductSet.for_project(project, products)
+    g = build.gather(project, watch, ps, history, baseline)
+    specs = {spec.id: spec for spec in _plan(project, watch, products, g.items)}
+    ctx = build_context(g, rec, blind=False, results=None, code_digest=project.code_digest(products), checks=[])
+    total = {"fail": 0, "warn": 0, "note": 0}
+    with matplotlib.rc_context(style.rc()):
+        for st in sets:
+            unknown = [entry["id"] for entry in st["figures"] if entry["id"] not in specs]
+            if unknown:
+                raise Refused(f"figure set '{st['id']}': {', '.join(unknown)} {'is' if len(unknown) == 1 else 'are'} not in the figure inventory (viz/figures.yaml, extra)")
+            figs, exposed, found = {}, {}, []
+            for entry in st["figures"]:
+                spec = specs[entry["id"]]
+                rendered = project.view(spec.view).func(ctx, spec)
+                if rendered.draw is None:
+                    found.append({"kind": "figure_not_drawn", "severity": "warn", "figure": spec.id, "where": "figure",
+                                  "what": "; ".join(rendered.notes) or "the view drew nothing"})
+                    continue
+                fig = Figure(figsize=rendered.figsize)
+                FigureCanvasAgg(fig)
+                rendered.draw(fig)
+                figs[spec.id] = fig
+                exposed[spec.id] = [rendered.title, rendered.caption, rendered.what_to_look_for, *rendered.columns, *rendered.inputs, *rendered.notes,
+                                    *setcheck.strings_of(rendered.rows), *setcheck.strings_of(spec.options)]
+            found += setcheck.check_set(
+                figs,
+                focus=[f["case"] for f in st.get("focus") or []],
+                no_focus={entry["id"]: entry["no_focus"] for entry in st["figures"] if entry.get("no_focus")},
+                hidden=[h["term"] for h in st.get("hidden") or []],
+                must_show=[{"term": m["term"], "in": m.get("in")} for m in st.get("must_show") or []],
+                exposed=exposed,
+            )
+            n = setcheck.counts(found)
+            print(f"set {st['id']} (reader: {st['reader']}): {len(figs)} of {len(st['figures'])} figure{'s' if len(st['figures']) != 1 else ''} drawn")
+            for f in found:
+                print(setcheck.line(f))
+            if not (n["fail"] or n["warn"]):
+                print(f"OK    {st['id']}")
+            for sev in total:
+                total[sev] += n[sev]
+    print(f"set-check ({rec['id']}): {len(sets)} set{'s' if len(sets) != 1 else ''} checked, {total['fail']} failed, {total['warn']} warned, {total['note']} noted")
+    return 1 if total["fail"] or total["warn"] else 0
 
 
 def _figure_dir(project, figure: str):
@@ -951,10 +1023,19 @@ def build_parser() -> argparse.ArgumentParser:
                                       "the registry, whether viz is on the PATH (needs no project; exit 1 when something required is missing)")
     p.set_defaults(func=cmd_doctor)
 
-    p = sub.add_parser("layout-check", help="render planned figures in memory and check for overlapping texts, legends, clipped labels, and crowded ticks (writes nothing)")
+    p = sub.add_parser("layout-check", help="render planned figures in memory and check for overlapping texts, legends, clipped labels, crowded ticks, panels named by "
+                                            "their position, and a legend label in two colours (writes nothing)")
     _add_project(p, top=False)
     p.add_argument("--iteration", metavar="ID", help="default: the open iteration, else the newest closed one")
     p.set_defaults(func=cmd_layout_check)
+
+    p = sub.add_parser("set-check", help="render the figures of each set that viz/figures.yaml declares for a reader (sets:) in memory and check them together: lettered panels, "
+                                         "every case of interest marked in every figure, one colour per thing, the hidden terms and the terms that must show "
+                                         "(writes nothing; exit 1 when a check failed or warned)")
+    _add_project(p, top=False)
+    p.add_argument("--set", metavar="ID", help="only this set (default: every declared set)")
+    p.add_argument("--iteration", metavar="ID", help="default: the open iteration, else the newest closed one")
+    p.set_defaults(func=cmd_set_check)
 
     p = sub.add_parser("scaffold", help="an empty viz/ folder for a project, on request only: --missing-only adds only the files that are missing to an existing one; "
                                          "prints the line for the project's reading order and writes nothing outside viz/")

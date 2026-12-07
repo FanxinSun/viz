@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://viz.invalid/schema/figures.schema.json",
-  "title": "viz/figures.yaml (optional): figures switched off, and project-local figures",
+  "title": "viz/figures.yaml (optional): figures switched off, project-local figures, and the figure sets made for a reader",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -39,6 +39,138 @@
           },
           "options": {
             "type": "object"
+          }
+        }
+      }
+    },
+    "sets": {
+      "description": "figure sets, each made for one reader (docs/DESIGN.md, section 1); viz set-check checks them",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "reader",
+          "figures"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+$"
+          },
+          "reader": {
+            "description": "who reads the set, what they already know, what they will do with it",
+            "type": "string",
+            "minLength": 1
+          },
+          "reference": {
+            "description": "the reader's own document: its step numbers, names, symbols and units are the ones drawn",
+            "type": "string",
+            "minLength": 1
+          },
+          "figures": {
+            "description": "the figures of the set, in the order in which the document shows them",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "point"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.-]+$"
+                },
+                "point": {
+                  "description": "one sentence: what this figure shows this reader",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "no_focus": {
+                  "description": "why this figure cannot show the cases of interest",
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "focus": {
+            "description": "the cases of interest: every figure of the set marks each of them, in one visual language",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "case",
+                "why"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "case": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "why": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "hidden": {
+            "description": "what this reader must not learn: no figure draws the term, reads a column or a file of that name, or says it in its card",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "term",
+                "why"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "term": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "why": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "must_show": {
+            "description": "what must still be written: in each figure that 'in' names, or in at least one figure of the set",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "term",
+                "why"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "term": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "why": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "in": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.-]+$"
+                  }
+                }
+              }
+            }
           }
         }
       }

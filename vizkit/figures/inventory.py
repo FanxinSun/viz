@@ -8,8 +8,9 @@ Default ids:
 * ``F1R-<param>`` for curves with a ``residuals`` block, and ``F1R-map`` and ``F1R-trend`` once if any residuals exist;
 * ``F0-<product>`` for every product, and ``F0-flow`` when ``stages`` are declared.
 
-The optional ``viz/figures.yaml`` has ``disable`` (ids or glob patterns) and ``extra`` (a list of ``{id, view, params,
-options}`` for project-local views registered with ``register_view``).
+The optional ``viz/figures.yaml`` has ``disable`` (ids or glob patterns), ``extra`` (a list of ``{id, view, params,
+options}`` for project-local views registered with ``register_view``) and ``sets`` (the figures made for one reader, with
+what the set declares; ``viz set-check`` reads them, the inventory does not).
 """
 
 from __future__ import annotations

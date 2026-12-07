@@ -1,4 +1,4 @@
-"""Reusable visual craft primitives, layout presets, and deterministic layout QA linter.
+"""Reusable visual craft primitives, layout presets, panel letters, the marks of a case of interest, and deterministic layout QA linter.
 
 Keep matplotlib imports inside functions so importing ``vizkit.figures`` stays fast and lazy.
 """
@@ -518,3 +518,135 @@ def check_layout(fig, *, min_overlap_px: float = 6.0, edge_margin_px: float = 2.
         if leg.get_visible():
             check_clip(leg.get_window_extent(renderer), "figure", "figure legend")
     return findings
+
+
+# --------------------------------------------------------------------------------------------------------------
+# panel letters, the case of interest, and the two fills of a comparison (docs/DESIGN.md, sections 2, 5 and 6)
+
+PANEL_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+
+def panel_prefix(index: int) -> str:
+    """``A.``, ``B.``, ``C.`` ... for the panel at ``index`` (from 0) in reading order: the rows from the top, each row from the left.
+
+    Panels are lettered, never named by their position: a reader cites "Fig. 2 C", and a position changes with the layout."""
+    if not 0 <= int(index) < len(PANEL_LETTERS):
+        raise ValueError(f"a figure has at most {len(PANEL_LETTERS)} lettered panels, got index {index!r}")
+    return f"{PANEL_LETTERS[int(index)]}."
+
+
+def _focus_gid(case: str) -> str:
+    if not str(case).strip():
+        raise ValueError("a case of interest needs its name: the one the set's declaration gives it")
+    return f"{style.FOCUS['gid']}:{case}"
+
+
+def focus_points(ax, x, y, case: str, *, label: Optional[str] = None, size: float = 150.0, zorder: int = 9):
+    """Mark the points of the case of interest ``case``: the focus colour and marker with a white halo, the same in every figure."""
+    sc = ax.scatter(x, y, s=size, c=style.FOCUS["color"], marker=style.FOCUS["marker"], edgecolors="white", linewidths=0.9, zorder=zorder, label=label)
+    sc.set_gid(_focus_gid(case))
+    return sc
+
+
+def focus_line(ax, x, y, case: str, *, label: Optional[str] = None, linewidth: float = 2.2, linestyle: str = "-", zorder: int = 6):
+    """Draw the trace of the case of interest ``case`` in the focus colour, above the other series."""
+    ln, = ax.plot(x, y, color=style.FOCUS["color"], linewidth=linewidth, linestyle=linestyle, zorder=zorder, label=label)
+    ln.set_gid(_focus_gid(case))
+    return ln
+
+
+def focus_band(ax, lo: float, hi: float, case: str, *, axis: str = "x", alpha: float = 0.85):
+    """Tint the span of the case of interest ``case`` along ``axis`` (the column of its bar, the window of its run)."""
+    if axis not in ("x", "y"):
+        raise ValueError(f"axis is 'x' or 'y', got {axis!r}")
+    span = (ax.axvspan if axis == "x" else ax.axhspan)(lo, hi, color=style.FOCUS["tint"], alpha=alpha, zorder=0.2, linewidth=0)
+    span.set_gid(_focus_gid(case))
+    return span
+
+
+def focus_tick(ax, which: Union[int, str], case: str, *, axis: str = "x"):
+    """Set the tick label of the case of interest ``case`` in bold and in the focus colour.
+
+    ``which`` is the label's position among the axis's tick labels, or its text. The ticks must be fixed first
+    (``ax.set_xticks(positions, labels)``): a tick label that a locator makes is made again at every draw."""
+    if axis not in ("x", "y"):
+        raise ValueError(f"axis is 'x' or 'y', got {axis!r}")
+    labels = ax.get_xticklabels() if axis == "x" else ax.get_yticklabels()
+    if isinstance(which, int):
+        if not -len(labels) <= which < len(labels):
+            raise ValueError(f"the {axis} axis has {len(labels)} tick labels, got position {which}")
+        target = labels[which]
+    else:
+        target = next((t for t in labels if t.get_text() == which), None)
+        if target is None:
+            raise ValueError(f"the {axis} axis has no tick label {which!r} (has: {', '.join(t.get_text() for t in labels)})")
+    target.set_color(style.FOCUS["color"])
+    target.set_fontweight("bold")
+    target.set_gid(_focus_gid(case))
+    return target
+
+
+def focus_handle(label: str, *, kind: str = "marker"):
+    """The legend handle of the case of interest, of the ``kind`` the panel draws: its ``marker``, its ``line``, or its ``band``."""
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Patch
+
+    if kind == "line":
+        return Line2D([], [], color=style.FOCUS["color"], linewidth=2.2, label=label)
+    if kind == "band":
+        return Patch(facecolor=style.FOCUS["tint"], edgecolor=style.FOCUS["color"], linewidth=1.0, label=label)
+    if kind != "marker":
+        raise ValueError(f"kind is 'marker', 'line' or 'band', got {kind!r}")
+    return Line2D([], [], color=style.FOCUS["color"], marker=style.FOCUS["marker"], linestyle="none", markersize=11, markeredgecolor="white", label=label)
+
+
+def step_box(
+    ax,
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    lines: Sequence[Union[str, Tuple[str, bool]]],
+    *,
+    fontsize: float = 8.0,
+    ha: str = "left",
+    pad: float = 0.04,
+    linewidth: float = 1.1,
+    zorder: int = 3,
+):
+    """Draw one step of a diagram that compares two versions: a rounded box at ``(x, y)`` (its lower left corner, in data
+    coordinates) of width ``w`` and height ``h``, with its lines of text.
+
+    A line is its text, or ``(text, changed)``. One flag sets everything: the box takes the fill of ``style.CHANGE_FILLS['changed']``
+    when any of its lines changed and the unchanged fill otherwise, and exactly the changed lines are bold. Every box has the
+    same border width, so that nothing but the fill and the bold says "changed". Returns ``(patch, texts)``."""
+    from matplotlib.patches import FancyBboxPatch
+
+    items = [(ln, False) if isinstance(ln, str) else (str(ln[0]), bool(ln[1])) for ln in lines]
+    if not items:
+        raise ValueError("a step box needs at least one line of text")
+    if ha not in ("left", "center"):
+        raise ValueError(f"ha is 'left' or 'center', got {ha!r}")
+    changed = any(flag for _, flag in items)
+    fill = style.CHANGE_FILLS["changed" if changed else "unchanged"]
+    rounding = 0.08 * min(w, h)
+    patch = FancyBboxPatch((x + rounding, y + rounding), w - 2 * rounding, h - 2 * rounding, boxstyle=f"round,pad={rounding}",
+                           facecolor=fill["facecolor"], edgecolor=fill["edgecolor"], linewidth=linewidth, zorder=zorder)
+    patch.set_gid("viz-step:changed" if changed else "viz-step:unchanged")
+    ax.add_patch(patch)
+    slot = h / len(items)
+    tx = x + pad * w if ha == "left" else x + w / 2.0
+    texts = []
+    for i, (text, flag) in enumerate(items):
+        texts.append(ax.text(tx, y + h - (i + 0.5) * slot, text, ha=ha, va="center", fontsize=fontsize, fontweight="bold" if flag else "normal",
+                             color="#1f2933", zorder=zorder + 1, clip_on=False))
+    return patch, texts
+
+
+def change_legend(ax, *, unchanged: str = "unchanged", changed: str = "changed (the changed lines are bold)", loc: str = "upper right", **kw):
+    """The legend of a comparison diagram: two swatches, and the rule of the bold in words."""
+    from matplotlib.patches import Patch
+
+    handles = [Patch(facecolor=style.CHANGE_FILLS[key]["facecolor"], edgecolor=style.CHANGE_FILLS[key]["edgecolor"], linewidth=1.1, label=label)
+               for key, label in (("unchanged", unchanged), ("changed", changed))]
+    return styled_legend(ax, handles=handles, loc=loc, **kw)

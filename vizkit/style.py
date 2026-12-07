@@ -30,7 +30,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from . import io, schemas
 from .errors import SpecError
 
 #: Petroff six-colour sequence (arXiv:2107.02270), slot 1 to 6
@@ -98,6 +97,14 @@ ACCENTS = {
     "gold": "#ffd700",
     "charcoal": "#222222",
 }
+#: the case of interest of a figure set (the run, unit or item the set is about): one colour, one marker and one tint in every
+#: figure that shows it; ``gid`` is the prefix of the tag its artists carry, by which ``viz set-check`` finds a figure that forgot it
+FOCUS = {"color": ACCENTS["crimson"], "marker": "*", "tint": "#f8d7dc", "gid": "viz-focus"}
+#: a diagram that compares two versions has two fills and no third: what is unchanged, and what changed
+CHANGE_FILLS = {
+    "unchanged": {"facecolor": "#e8eff7", "edgecolor": "#486581"},
+    "changed": {"facecolor": "#fff3cd", "edgecolor": "#c05621"},
+}
 CALLOUT_STYLES = {
     "info": {"facecolor": "white", "edgecolor": "#bbbbbb", "textcolor": "#222222", "arrowcolor": "#444444"},
     "insight": {"facecolor": "#fffdf5", "edgecolor": "#999999", "textcolor": "#222222", "arrowcolor": "#333333"},
@@ -159,6 +166,8 @@ class Series:
 
     @classmethod
     def load(cls, project) -> "Series":
+        from . import io, schemas  # here, not at the top: a script that only draws imports the style, craft and setcheck with numpy and matplotlib alone
+
         path = Path(project.viz_dir) / "series.yaml"
         if not path.is_file():
             return cls()

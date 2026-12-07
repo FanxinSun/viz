@@ -79,3 +79,13 @@ it was meant to move did, and by what else moved.
   bounding-box layout QA linter (`vizkit/figures/craft.py`, `viz layout-check`), upgraded built-in views (`F0`–`F4`,
   `primer`, `brief`), domain-agnostic `diagnostic_triptych` and `timeline_summary` composite views (`F5`), and the
   visual craft playbook (`docs/DESIGN.md`).
+- 2026-12-08: figures made for a reader, at the owner's request to compare what a team of agents had handed over as a set
+  of report figures with what the owner had to correct in it, round after round, and to improve the kit by the result
+  (standing rule 5). What the comparison gave is in `docs/DESIGN.md`: the reader's brief (section 1), one meaning per
+  colour and one rule per emphasis (5), the case of interest (6), the reader test (9), corrections (10) and the handing
+  over (11). In the tool: the composite views letter their panels (they had named them by position, as the guide did)
+  and take the case of interest as an option; `craft` gained `panel_prefix`, the `focus_*` helpers, `step_box` and
+  `change_legend`; `vizkit/figures/setcheck.py` holds the checks, which a script outside a `viz/` folder can call with
+  numpy and matplotlib alone; `viz/figures.yaml` gained `sets`, and `viz set-check` checks a declared set;
+  `viz layout-check` also reads each figure's conventions. A view that draws a workflow in two versions from a
+  declaration was left out: one project needed it once (ADOPTING, item 4, "what a second project needs").

@@ -620,6 +620,24 @@ class CommandsTests(unittest.TestCase):
             self.assertGreaterEqual(len(named), 2 if name == "DESIGN.md" else (8 if name == "KICKOFF.md" else 15), name)  # a check that found nothing would prove nothing
             self.assertEqual([p for c in named for p in problems(c, self.tree)], [], name)
 
+    def test_the_figure_set_that_the_design_guide_declares_is_valid_and_its_helpers_exist(self):
+        import yaml
+
+        from vizkit import schemas
+        from vizkit.figures import craft
+
+        text = read("DESIGN.md")
+        blocks = re.findall(r"```yaml\n(.*?)```", text, flags=re.S)
+        self.assertEqual(len(blocks), 1)
+        data = yaml.safe_load(blocks[0])
+        schemas.validate("figures", data, DOCS / "DESIGN.md")
+        self.assertEqual(set(data["sets"][0]), {"id", "reader", "reference", "focus", "hidden", "must_show", "figures"})  # every line of the brief is shown
+        named = set(re.findall(r"`craft\.([a-z_]+)", text))
+        self.assertGreaterEqual(len(named), 12)
+        self.assertEqual(sorted(n for n in named if not hasattr(craft, n)), [])
+        for old in ("Top.", "Bottom-Left.", "Bottom-Right.", "Middle."):  # the guide itself named panels by position before
+            self.assertNotIn(f"`{old}`", text)
+
     def test_a_command_the_documents_name_but_the_cli_lacks_fails(self):
         self.assertEqual(problems("viz watch list", self.tree), [])
         self.assertTrue(problems("viz frobnicate", self.tree))

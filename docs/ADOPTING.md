@@ -117,7 +117,9 @@ histogram, a matrix, a sample, a table, a set, a categorical state, or a form th
 - **How.** The default inventory covers the usual cases: `F0` per product and the flow of events through the stages, `F1` overlays with the references and the
   previous iteration, `F1R` residuals for the curves that declare them, `F2` trends and the instrument panel, `F3` scans, `F4` progress. Add a view only where
   the case needs one: remove default figures or add your own in `viz/figures.yaml` (`disable`, `extra`), and register a view of the project's own in
-  `viz/local/`. What a second project needs moves into the shared tools.
+  `viz/local/`. What a second project needs moves into the shared tools. Figures that go to a reader outside the project (a report, a slide) are
+  declared together as a set (`sets` in `viz/figures.yaml`): the reader, each figure's one point, the cases of interest, what stays hidden and what
+  must show. `DESIGN.md`, section 1, says how, and `viz set-check` checks the set.
 
 **The known blockers.** `viz block add` declares what stops the work (`--kind`, `--owner`, `--blocks`, and `--plan-point U<n>` to track a point of `plan_doc`);
 `viz block resolve` records what was done. The automatic ones (a failing check, a blocked or sent-back step, an `unexpected` verdict awaiting a decision, an
