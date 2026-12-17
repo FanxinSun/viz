@@ -89,3 +89,9 @@ it was meant to move did, and by what else moved.
   numpy and matplotlib alone; `viz/figures.yaml` gained `sets`, and `viz set-check` checks a declared set;
   `viz layout-check` also reads each figure's conventions. A view that draws a workflow in two versions from a
   declaration was left out: one project needed it once (ADOPTING, item 4, "what a second project needs").
+- 2026-12-17. Reviewed how feedback changed exploratory figures into tests of specific questions.
+  `docs/DESIGN.md` sections 1–2 and 9–10 now distinguish initial inspection, coverage, local fit quality
+  and matched method comparisons. The skill and scaffold point to these rules. The opt-in
+  `setcheck.check_traces` checks tagged measurements against source arrays and an optional interval.
+  Tests in `tests/test_setcheck.py` include an early stop and a line crossing an unsampled interval.
+  The reader still judges the feature, controls and sampling requirements.

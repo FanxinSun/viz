@@ -9,7 +9,9 @@ and a script that draws with matplotlib alone can call them on its own figures b
 The severities are ``fail`` (the set breaks what it declared), ``warn`` (a convention of ``docs/DESIGN.md`` is broken)
 and ``note`` (worth a look, never counted).
 
-**What these checks cannot see.** They read names, labels and colours. Whether a plotted quantity lets the reader infer
+``check_traces`` is a separate, opt-in check for a view that knows its source measurements and the interval it needs.
+
+**What the set checks cannot see.** They read names, labels and colours. Whether a plotted quantity lets the reader infer
 what no word says (a difference of A and B tells that B exists) is decided by the reader test of ``docs/DESIGN.md``.
 """
 
@@ -52,6 +54,74 @@ def _squash(text: str) -> str:
 
 def _title(ax) -> str:
     return (ax.get_title(loc="left") or ax.get_title(loc="center") or "").strip()
+
+
+def check_traces(ax, expected: Mapping[str, tuple], *, window: Optional[Tuple[float, float]] = None,
+                 figure: str = "") -> List[dict]:
+    """Compare observed Line2D data with independent {case: (x, y)} arrays in display units, in source order.
+
+    Tag each measured line with gid="observed:<case>". Other lines (fits, guides) never count as observations.
+    An overview must frame all finite pairs. For a targeted comparison supply a closed x interval instead.
+    Each trace must span it, contain a measured pair in it and show every such pair. Sampling density, gaps
+    inside the interval and fitness for the question still need domain checks. See DESIGN.md section 9.
+    """
+    import numpy as np
+
+    if not expected:
+        raise ValueError("check_traces needs at least one expected case")
+    if window is not None:
+        lo, hi = window
+        if not (np.isfinite(lo) and np.isfinite(hi) and lo < hi):
+            raise ValueError("window needs two finite, increasing x bounds")
+    found = []
+    where = _title(ax) or "traces"
+
+    def fail(kind, case, message):
+        found.append(_finding(kind, "fail", where, f"{case}: {message}", figure))
+
+    tagged = {}
+    for line in ax.lines:
+        gid = line.get_gid()
+        if isinstance(gid, str) and gid.startswith("observed:"):
+            case = gid.removeprefix("observed:")
+            tagged.setdefault(case, []).append(line)
+    for case in tagged:
+        if case not in expected:
+            fail("unexpected_trace", case, "observed line outside the declared cases")
+    xmin, xmax = sorted(ax.get_xlim())
+    ymin, ymax = sorted(ax.get_ylim())
+    if window is not None and (xmin > lo or xmax < hi):
+        found.append(_finding("window_clipped", "fail", where, f"required [{lo}, {hi}] outside x limits [{xmin}, {xmax}]", figure))
+    for case, (x, y) in expected.items():
+        lines = tagged.get(case, [])
+        if len(lines) != 1:
+            fail("trace_count", case, f"expected one observed line, found {len(lines)}")
+            continue
+        line = lines[0]
+        if not ax.get_visible() or not line.get_visible() or line.get_alpha() == 0:
+            fail("hidden_trace", case, "observed line is hidden")
+        if np.ndim(x) != 1 or np.ndim(y) != 1 or len(x) != len(y):
+            raise ValueError(f"{case}: expected equal-length one-dimensional x and y arrays")
+        source = np.ma.column_stack((x, y)).astype(float).filled(np.nan)
+        if not np.array_equal(line.get_xydata(), source, equal_nan=True):
+            fail("trace_changed", case, "plotted samples or order differ from the source")
+            continue
+        x, y = source.T
+        needed = np.isfinite(x) & np.isfinite(y)
+        if not needed.any():
+            fail("empty_trace", case, "no finite measurements")
+            continue
+        if window is not None:
+            xs = x[needed]
+            needed &= (x >= lo) & (x <= hi)
+            if xs.min() > lo or xs.max() < hi or not needed.any():
+                fail("window_unsupported", case, f"measured range [{xs.min()}, {xs.max()}], "
+                     f"{needed.sum()} samples in required [{lo}, {hi}]")
+                continue
+        shown = needed & (x >= xmin) & (x <= xmax) & (y >= ymin) & (y <= ymax)
+        if shown.sum() != needed.sum():
+            fail("trace_clipped", case, f"{shown.sum()} of {needed.sum()} required measurements in frame")
+    return found
 
 
 def panels(fig) -> List[Tuple[object, str]]:

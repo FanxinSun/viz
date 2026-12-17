@@ -6,6 +6,10 @@ to decide. It is a git submodule of `~/AI-management` (`~/AI-management/viz`). A
 
 ## For an agent: start here
 
+For an exploratory plot or a figure for a reader, start with [the question and the evidence](docs/DESIGN.md).
+Check what each run actually measured before comparing methods. Section 9 includes a check for missing,
+changed or clipped traces. A standalone plot needs no project setup.
+
 Your user asked you to visualize a project, or to adopt viz in it:
 
 1. Run `viz guide` (`~/AI-management/viz/bin/viz guide` when `viz` is not on the `PATH`). It lists the instruction
@@ -26,7 +30,7 @@ words, in your session. The tool checks what the instructions require: when a ch
 | `docs/KICKOFF.md` | the order of work: eleven steps, one page |
 | `docs/ADOPTING.md` | one item per step: how each is done, with the standing rules |
 | `docs/HOWTO-agents.md` | the manual for after the adoption |
-| `docs/DESIGN.md` | visual craft: layout, typography, layered colour, callouts and the visual QA loop; and figures made for a reader: the brief, the case of interest, the checks |
+| `docs/DESIGN.md` | choosing a view by its question, checking measurements and comparisons, visual craft and the reader test |
 | `docs/samples/` | sample briefs, for toy projects |
 | `examples/` | toy projects to try a command on (copy one to `/tmp` first) |
 | `schema/`, `templates/` | the formats of a project's `viz/` files, and the scaffold's templates |

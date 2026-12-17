@@ -114,6 +114,8 @@ histogram, a matrix, a sample, a table, a set, a categorical state, or a form th
   See `examples/synthetic/viz/watch.yaml`, `products.yaml` and `project.yaml`.
 
 **The views.** Every figure serves a parameter; none is drawn without one.
+- For an exploratory view, write the question, the cases and the observation that would change the next
+  step before choosing a view (`DESIGN.md`, sections 1–2). Check coverage and the comparison in section 9.
 - **How.** The default inventory covers the usual cases: `F0` per product and the flow of events through the stages, `F1` overlays with the references and the
   previous iteration, `F1R` residuals for the curves that declare them, `F2` trends and the instrument panel, `F3` scans, `F4` progress. Add a view only where
   the case needs one: remove default figures or add your own in `viz/figures.yaml` (`disable`, `extra`), and register a view of the project's own in

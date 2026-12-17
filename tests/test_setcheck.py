@@ -29,6 +29,75 @@ def kinds(findings, severity=None):
     return sorted(f["kind"] for f in findings if severity is None or f["severity"] == severity)
 
 
+class TraceTests(unittest.TestCase):
+    def setUp(self):
+        self.ax = Figure().subplots()
+        self.sample = ([0, 1, 1, 2, 3], [1, 2, 1, 2, 5])
+        self.expected = {"first": self.sample, "short": ([0, 1], [1, 2])}
+        self.first, = self.ax.plot(*self.sample, gid="observed:first")
+        self.short, = self.ax.plot(*self.expected["short"], gid="observed:short")
+        self.ax.plot([0, 3], [1, 4], "--", label="fit")
+        self.ax.axvline(2, linestyle=":")
+
+    def check(self, **kwargs):
+        return setcheck.check_traces(self.ax, self.expected, figure="trial", **kwargs)
+
+    def test_short_run_belongs_in_overview_but_cannot_test_late_fit(self):
+        self.assertEqual(self.check(), [])
+        issue, = self.check(window=(1, 3))
+        self.assertEqual((issue["kind"], issue["figure"], issue["severity"]), ("window_unsupported", "trial", "fail"))
+        self.assertIn("short", issue["what"])
+        self.assertEqual(self.check(window=(0, 1)), [])
+
+    def test_line_crossing_empty_interval_is_not_a_measurement(self):
+        self.assertEqual(kinds(self.check(window=(0.2, 0.8))), ["window_unsupported"] * 2)
+
+    def test_crop_between_samples_cannot_hide_part_of_the_question(self):
+        self.ax.set_xlim(0.5, 2.5)
+        self.assertEqual(kinds(self.check(window=(0.25, 1))), ["window_clipped"])
+
+    def test_zoom_checks_only_required_pairs_and_accepts_reversed_axes(self):
+        self.ax.set(xlim=(1, 0), ylim=(2, 1))
+        self.assertEqual(self.check(window=(0, 1)), [])
+        issue, = self.check()
+        self.assertEqual(issue["kind"], "trace_clipped")
+        self.assertIn("3 of 5", issue["what"])
+        self.ax.set_ylim(1, 1.9)
+        self.assertEqual(kinds(self.check(window=(0, 1))), ["trace_clipped"] * 2)
+
+    def test_mismatched_run_order_or_values_fail_even_at_the_same_count(self):
+        self.first.set_ydata([1, 1, 2, 2, 5])
+        self.assertEqual(kinds(self.check()), ["trace_changed"])
+        self.first.set_data([0, 1, 2, 3], [1, 2, 2, 5])
+        self.assertEqual(kinds(self.check()), ["trace_changed"])
+
+    def test_missing_duplicate_extra_or_hidden_runs(self):
+        self.short.set_visible(False)
+        self.assertEqual(kinds(self.check()), ["hidden_trace"])
+        self.short.set_gid("observed:first")
+        self.assertEqual(kinds(self.check()), ["trace_count"] * 2)
+        self.short.set_gid("observed:other")
+        self.assertEqual(kinds(self.check()), ["trace_count", "unexpected_trace"])
+
+    def test_gap_and_all_missing_are_distinct(self):
+        import numpy as np
+
+        for values, issues in [([1, np.nan], []), ([np.nan, np.nan], ["empty_trace"])]:
+            self.expected["short"] = ([0, 1], values)
+            self.short.set_data(*self.expected["short"])
+            self.assertEqual(kinds(self.check()), issues)
+            self.assertTrue(self.check(window=(0, 1)))
+
+    def test_empty_roster_and_bad_intervals_are_refused(self):
+        with self.assertRaises(ValueError):
+            setcheck.check_traces(self.ax, {})
+        with self.assertRaises(ValueError):
+            setcheck.check_traces(self.ax, {"first": ([1, 2], [1])})
+        for window in ((1, 1), (2, 1), (0, float("inf")), (float("nan"), 1)):
+            with self.assertRaises(ValueError):
+                self.check(window=window)
+
+
 class PanelLetterTests(unittest.TestCase):
     def test_the_prefix_is_a_letter_in_reading_order(self):
         self.assertEqual([craft.panel_prefix(i) for i in range(4)], ["A.", "B.", "C.", "D."])
