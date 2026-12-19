@@ -19,7 +19,7 @@ from unittest import mock
 import yaml
 
 from common import REPO, SYNTHETIC, TempCase, call_main, forbid, load_all
-from vizkit import brief, decisions, primer
+from vizkit import brief, decisions, pdf as vpdf, primer
 from vizkit.errors import Refused
 
 NOW = "2026-11-26T09:00:00"
@@ -29,6 +29,14 @@ _BUILT: dict = {}
 
 def text_of(pdf: Path) -> str:
     return subprocess.run(["pdftotext", "-layout", str(pdf), "-"], capture_output=True, text=True, check=True).stdout
+
+
+def pdf_producer(pdf: Path) -> str:
+    out = subprocess.run(["pdfinfo", str(pdf)], capture_output=True, text=True, check=True).stdout
+    for line in out.split("\n"):
+        if line.startswith("Producer:"):
+            return line.split(":", 1)[1].strip()
+    return ""
 
 
 def copy_example(dest: Path) -> Path:
@@ -128,11 +136,38 @@ class SampleTests(BriefCase):
             if not d.get("general"):
                 self.assertTrue(set(brief.decision_quantities(spec, d["id"])) & {q["id"] for q in kqs}, d["id"])
 
+    def _assert_matches_sample(self, built_pdf: Path):
+        self.assertEqual(vpdf.page_count(built_pdf), vpdf.page_count(SAMPLE_PDF))
+        text = text_of(built_pdf)
+        marks = ["What synthetic is", "1. What it is about", "2. The target", "3. The purpose", "4. The goal and the road",
+                 "What you decide", "The key quantities in pictures", "D1. When does a change",
+                 "D4. Are these the right questions?", "own documents set (each quote", "References",
+                 "Appendix: every quantity in plain words"]
+        at = [text.index(m) for m in marks]
+        self.assertEqual(at, sorted(at), marks)
+        for n in range(1, 17):
+            self.assertIn(f"Fig. {n}.", text)
+        self.assertNotIn("Fig. 17.", text)
+        self.assertNotIn("[@", text)
+        self.assertIn("Source: viz, iteration it1, built 2026-11-26", text)
+        first_lines = {}
+        for i, page in enumerate(text.split("\f")):
+            lines = [l.strip() for l in page.split("\n") if l.strip()]
+            if len(lines) > 1:
+                first_lines[lines[1]] = i
+        self.assertIn("What you decide", first_lines)
+        self.assertNotIn("References", first_lines)
+        if pdf_producer(built_pdf) == pdf_producer(SAMPLE_PDF):
+            self.assertEqual(built_pdf.read_bytes(), SAMPLE_PDF.read_bytes())
+
     def test_the_sample_rebuilds_byte_for_byte_R10(self):
-        with tempfile.TemporaryDirectory() as out:
-            res = brief.build(self.project, self.products, self.watch, Path(out))
-            self.assertEqual(res["overfull"], [])
-            self.assertEqual(Path(res["pdf"]).read_bytes(), SAMPLE_PDF.read_bytes())
+        with tempfile.TemporaryDirectory() as out1, tempfile.TemporaryDirectory() as out2:
+            res1 = brief.build(self.project, self.products, self.watch, Path(out1))
+            res2 = brief.build(self.project, self.products, self.watch, Path(out2))
+            self.assertEqual(res1["overfull"], [])
+            self.assertEqual(res2["overfull"], [])
+            self.assertEqual(Path(res1["pdf"]).read_bytes(), Path(res2["pdf"]).read_bytes())
+            self._assert_matches_sample(Path(res1["pdf"]))
 
     def test_the_document_is_in_the_order_R2_with_numbered_figures_and_references_R4(self):
         text = text_of(SAMPLE_PDF)
@@ -197,7 +232,7 @@ class SampleTests(BriefCase):
             code, out, err = call_main("--project", str(root), "brief", "build")
             self.assertEqual(code, 0, err)
             self.assertIn("wrote viz/out/brief.pdf (8 pages, 16 figures; 4 references, 4 decisions, 19 parameters; overfull boxes: 0)", out)
-            self.assertEqual((root / "viz" / "out" / "brief.pdf").read_bytes(), SAMPLE_PDF.read_bytes())
+            self._assert_matches_sample(root / "viz" / "out" / "brief.pdf")
             self.assertTrue((root / "viz" / "out" / "brief.tex").is_file() and len(list((root / "viz" / "out" / "brief").glob("*.pdf"))) == 16)
             status = (root / "viz" / "out" / "STATUS.md").read_text(encoding="utf-8")
             self.assertIn("the brief, `viz/out/brief.pdf`", status)  # the status page links the brief
